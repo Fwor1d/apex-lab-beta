@@ -96,3 +96,24 @@ test('explicit new full fit uses more viewport than baseline, while preserving s
  const v={width:1000,height:560},f=fixture(false,v),b=boundsOf(pathSamples()),safeHeight=v.height-112,c=fitCamera({x:b.x-22,y:b.y-22,width:b.width+44,height:b.height+44},v.width,safeHeight,28);
  assert.ok(s.camera.width<c.width);assert.equal(f.get('#map-a').getAttribute('d'),svgPath(pathSamples()));f.api.destroy();
 });
+
+test('explicit map navigation refits after manual zoom without narrowing full-lap analysis',()=>{
+ const f=fixture(),before=scope(),full={...s.camera};
+ f.api.chooseSegment('part8');
+ f.button('zoom-in').fire('click');
+ f.get('#segment-select').fire('change',{target:{value:'part3'}});
+ const part=SEGMENTS.find(p=>p.id==='part3');
+ assert.equal(s.cursorM,part.start);
+ assert.deepEqual(s.cameraRange,[part.start,part.end]);
+ assert.equal(scope(),before);
+ f.button('zoom-in').fire('click');
+ f.button('next').fire('click');
+ assert.equal(s.cursorM,part.end);
+ assert.equal(scope(),before);
+ f.api.selectRange([0,1650],{sector:'1',animate:false});
+ f.button('zoom-in').fire('click');
+ f.get('#sector-select').fire('change',{target:{value:'all'}});
+ assert.deepEqual(s.camera,full);
+ assert.equal(scope(),before);
+ f.api.destroy();
+});

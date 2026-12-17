@@ -19,6 +19,35 @@ try{
  await check('One shell, explicitly synthetic default and local DuckDB picker',async()=>{assert.equal(await page.locator('main').count(),1);await page.locator('[data-action="import"]').first().click();assert.match(await page.locator('#import-dialog').innerText(),/не отправляется на сервер/);assert.equal(await page.locator('#recording-file').getAttribute('accept'),'.duckdb');await page.locator('#close-dialog').click();});
  await page.locator('[data-action="start"]').first().click();await page.locator('[data-mode="map"]').first().click();await page.locator('#map').waitFor();
  await check('Initial map: approved R5.2 markers, full fit and source',async()=>{assert.equal((await state()).source.kind,'synthetic');assert.equal(await page.locator('.pedal-marker:visible').count(),0);assert.match(await page.locator('.demo-banner').first().innerText(),/синтетич/);});
+ await check('Manual zoom → segment keeps full scope and both cars point along their own path',async()=>{
+  const scope=(await state()).range;
+  for(const [width,height] of [[1440,900],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.locator('#segment-select').selectOption('part8');
+   await page.locator('#map').press('+');
+   await page.locator('#segment-select').selectOption('part3');
+   await page.locator('#alignment').selectOption('time');
+   await page.locator('#car-b').waitFor({state:'visible'});
+   const directions=await page.evaluate(async()=>{
+    const {pointAt}=await import('./core/context.js');
+    const map=document.querySelector('#map'),box=map.getBoundingClientRect();
+    return ['a','b'].map(role=>{
+     const car=document.querySelector('#car-'+role),m=car.getScreenCTM();
+     const d=Number(car.dataset.distance),p=pointAt(d),next=pointAt(d+1);
+     const dx=next.x-p.x,dy=next.y-p.y;
+     return {d,inside:m.e>box.left&&m.e<box.right&&m.f>box.top&&m.f<box.bottom,
+      cosine:(m.a*dx+m.b*dy)/(Math.hypot(m.a,m.b)*Math.hypot(dx,dy))};
+    });
+   });
+   assert.notEqual(directions[0].d,directions[1].d);
+   for(const car of directions) assert.ok(car.inside&&car.cosine>.999,JSON.stringify(car));
+   assert.deepEqual((await state()).range,scope);
+   assert.equal(await page.locator('#sector-select').inputValue(),'all');
+   await page.locator('#alignment').selectOption('distance');
+   await page.locator('[data-workspace="entire"]').click();
+  }
+  await page.setViewportSize({width:1440,height:900});
+ });
  await check('Scope and navigation independent; global exact seek',async()=>{await page.locator('.sector-overlay>summary').click();await page.locator('[data-timing-select="sector:2"]').first().click();await page.keyboard.press('Escape');const range=(await state()).range;await page.locator('#segment-select').selectOption('part8');assert.deepEqual((await state()).range,range);await page.locator('#cursor').fill('1234');assert.equal((await state()).cursorM,1234);});
  await check('One playback survives mode/camera changes and pauses explicitly',async()=>{await page.locator('#play').click();await page.waitForTimeout(160);assert.ok((await state()).cursorM>1234);await page.locator('[data-mode="pitwall"]').first().click();assert.equal((await state()).playback.playing,true);await page.locator('#follow').click();assert.equal((await state()).playback.playing,true);await page.locator('#play').click();assert.equal((await state()).playback.playing,false);});
  await check('Paused HUD performs no per-frame DOM writes',async()=>{await page.waitForTimeout(100);const mutations=await page.evaluate(()=>new Promise(resolve=>{let writes=0;const observer=new MutationObserver(records=>writes+=records.length);observer.observe(document.querySelector('#hud-ref-steering'),{childList:true,subtree:true,characterData:true});setTimeout(()=>{observer.disconnect();resolve(writes);},200);}));assert.equal(mutations,0);});

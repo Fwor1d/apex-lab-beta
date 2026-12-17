@@ -122,12 +122,13 @@ export function realTelemetryHTML(s, source) {
       start +
       `<section class="panel real-unavailable"><h2>Этот раздел ещё не подключён</h2><p>Доступны графики, сравнение времени, общий курсор и отдельно проверенные локальные траектории. Новые советы и setup не выводятся из этих сигналов.</p><button data-mode="pitwall">Открыть Pit Wall</button></section></div>`
     );
-  if (s.mode === "map")
+  if (s.mode === "map") {
+    const transport = `<section class="real-native-playback" aria-label="Общий курсор и воспроизведение">${playback(s)}</section>`;
     return (
       start +
-      comparisonHTML() +
-      `<div class="real-native-grid"><div class="real-native-primary">${nativeMapHTML(s)}<section class="real-native-playback" aria-label="Общий курсор и воспроизведение">${playback(s)}</section>${hudHTML()}</div>${chartsHTML(s)}</div></div>`
+      `<div class="real-native-grid"><div class="real-native-primary">${nativeMapHTML(s, transport)}${hudHTML()}${comparisonHTML()}</div>${chartsHTML(s)}</div></div>`
     );
+  }
   const times = `<div class="overview-lap-result"><div class="identity-a"><span>A · круг ${esc(s.a)} · записанный Lap Time</span><strong>${lapTime(a.recordedA)}</strong></div><div class="identity-b"><span>B · круг ${esc(s.b)} · записанный Lap Time</span><strong>${lapTime(a.recordedB)}</strong></div><div><span>B − A · записанный полный круг</span><strong id="real-recorded-difference">${signed(a.recordedDifferenceS)}</strong></div></div>`;
   return (
     start +

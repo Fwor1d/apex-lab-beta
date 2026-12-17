@@ -15,7 +15,7 @@
 }
 .native-map .section-head {
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
   align-items: center;
 }
 .native-map h2 {
@@ -35,14 +35,15 @@
   flex-wrap: wrap;
   gap: 10px;
   align-items: end;
+  margin-bottom: 6px;
 }
 .native-toolbar .field {
   flex: 1;
   min-width: 146px;
   margin: 0;
 }
-.native-toolbar .field span {
-  font-size: 12px;
+.native-toolbar select {
+  width: 100%;
 }
 .native-toolbar button,
 .native-toolbar select,
@@ -66,7 +67,7 @@
   font-size: 14px;
   line-height: 1.5;
   color: var(--muted, #a5b0b7);
-  margin: 12px 0;
+  margin: 6px 0;
 }
 .native-loading-actions {
   display: flex;
@@ -199,7 +200,7 @@
   max-width: 75ch;
 }
 .real-native-playback {
-  padding: 14px 0;
+  padding-top: 8px;
 }
 .real-native-primary .real-hud {
   margin-bottom: 0;
@@ -224,16 +225,22 @@
     display: none;
   }
   .native-toolbar {
-    gap: 8px;
+    gap: 4px;
   }
   .native-toolbar .field {
-    min-width: 136px;
+    min-width: 112px;
+  }
+  .native-toolbar button,
+  .native-toolbar select {
+    padding-inline: 5px;
+    font-size: 13px;
   }
   .native-toolbar .native-zoom {
+    gap: 4px;
     margin-left: auto;
   }
   .native-stage {
-    height: 340px;
+    height: clamp(200px, 36dvh, 340px);
   }
   .native-map-footer {
     grid-template-columns: minmax(0, 1fr) 124px;
@@ -246,8 +253,77 @@
     gap: 6px 12px;
   }
 }
-@media (max-height: 500px) and (orientation: landscape) {
+
+/* Keep the pair editor available without a second row above the map. */
+@media (min-width: 700px) and (max-width: 1400px) {
+  .real-analysis:has(.real-native-grid) .telemetry-context {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .real-analysis:has(.real-native-grid) .pair-toggle {
+    display: flex;
+    font-size: 12px;
+  }
+  .real-analysis:has(.real-native-grid) .real-analysis-pair {
+    grid-column: 1 / -1;
+  }
+  .real-analysis:has(.real-native-grid) .real-analysis-pair:not(.pair-open) {
+    display: none;
+  }
+}
+
+@media (max-width: 375px), (max-height: 740px) {
+  .real-analysis:has(.real-native-grid) .page-title {
+    margin-bottom: 4px;
+  }
+  .real-analysis:has(.real-native-grid) h1 {
+    font-size: 16px;
+  }
+  .native-map {
+    padding: 8px;
+  }
+  .native-map .section-head > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .native-map h2 {
+    margin: 0;
+    font-size: 16px;
+  }
   .native-stage {
-    height: 300px;
+    height: clamp(190px, 32dvh, 300px);
+  }
+}
+
+/* In landscape the camera controls sit beside the scene, never over it. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .native-map:has(.native-stage:not([hidden])) {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .native-frame-label {
+    display: none;
+  }
+  .native-toolbar {
+    gap: 4px;
+  }
+  .native-toolbar .field {
+    min-width: 124px;
+  }
+  .native-stage {
+    grid-area: 1 / 2 / 4 / 3;
+    height: clamp(176px, 100dvh - 224px, 290px);
+  }
+  .native-map[data-spatial-state="ready"] .native-stage {
+    grid-row-end: 3;
+  }
+  .real-native-playback,
+  .native-map-footer,
+  .native-provenance {
+    grid-column: 1 / -1;
   }
 }

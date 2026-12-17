@@ -224,16 +224,25 @@ try {
     },
   );
   await check(
-    "Five viewports: uniform fit containment, no overflow, readable labels, native 44px controls",
+    "Six viewports: uniform fit containment, no overflow, readable labels, native 44px controls",
     async () => {
       for (const [width, height] of [
         [1440, 900],
         [1280, 720],
         [768, 1024],
+        [320, 640],
         [390, 844],
         [844, 390],
       ]) {
         await page.setViewportSize({ width, height });
+        await page.evaluate(() => scrollTo(0, 0));
+        await page.waitForTimeout(100);
+        const scene = await page.locator("#native-scene").boundingBox();
+        assert.ok(scene.y >= 0 && scene.y + scene.height <= height,
+          JSON.stringify({ width, height, scene }));
+        assert.equal(await page.locator("#native-follow").inputValue(), "fit");
+        assert.equal(await page.locator("#native-markers circle").count(), 2);
+        assert.equal(await page.locator(".directional-car").count(), 0);
         await page.locator("#native-fit").click();
         await page.waitForTimeout(60);
         const metrics = await page.evaluate(() => {
