@@ -27,6 +27,21 @@ export function trajectoryFixture({
         steeringNormalized: j === 1 ? null : Math.sin(i / 20) * 0.3,
       }));
       p.lapMetadata.recordedTimeS = total;
+      if (variant.startsWith("losses")) {
+        // Eight synthetic braking windows, intentionally out of loss order.
+        const lengths = [24, 68, 40, 29, 58, 55, 34, 48];
+        for (const row of p.samples) {
+          const d = row.distanceM, offset = d % 250;
+          const release = 30 + lengths[Math.floor(d / 250)];
+          row.brake = offset >= 30 && offset < release ? 0.65 : 0;
+          row.throttle = offset >= release + 12 ? 1 : 0;
+          if (j === 1 && variant === "losses-partial") {
+            if (d > 760) row.brake = null;
+            if (d > 483 && d < 490) row.timeS = null;
+          }
+          if (j === 1 && variant === "losses-none") row.brake = null;
+        }
+      }
       profileMutation(p, j);
     },
     native(args, ps) {

@@ -693,6 +693,119 @@ try {
     await assertCursor();
   });
   await check(
+    "Top losses: five non-overlapping sections, narrow layout and shared card/map/chart selection",
+    async () => {
+      await fixture("losses");
+      const list = page.locator(".native-losses");
+      const rows = list.locator("button");
+      await list.locator("summary").click();
+      await rows.first().waitFor();
+      assert.equal(await rows.count(), 5);
+      assert.deepEqual(await rows.locator("strong").allTextContents(), [
+        "+0,109 с",
+        "+0,104 с",
+        "+0,103 с",
+        "+0,099 с",
+        "+0,095 с",
+      ]);
+      assert.doesNotMatch(await list.innerText(), /поворот|DEMO/i);
+      for (const [width, height] of [
+        [1440, 900],
+        [390, 844],
+        [320, 640],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => scrollTo(0, 0));
+        await page.waitForTimeout(100);
+        assert.ok(
+          await list.evaluate(
+            (el) =>
+              document.documentElement.scrollWidth <= innerWidth &&
+              el.scrollWidth <= el.clientWidth + 1 &&
+              [...el.querySelectorAll("button")].every(
+                (b) =>
+                  b.getBoundingClientRect().height >= 44 &&
+                  b.scrollWidth <= b.clientWidth + 1,
+              ),
+          ),
+        );
+        const name = "losses-" + width + ".png";
+        await page.screenshot({
+          path: path.join(out, name),
+          clip: await list.boundingBox(),
+          fullPage: true,
+        });
+        report.screenshots.push(name);
+      }
+      await page.locator("#play").click();
+      await rows.first().tap();
+      const card = page.locator(".native-events");
+      await card.locator(".event-zone").waitFor();
+      assert.equal(await card.evaluate((el) => el.open), true);
+      assert.equal(await card.locator(".event-zone").inputValue(), "1");
+      assert.match(
+        await card.locator(".section-result").innerText(),
+        /B теряет 0,109 с/,
+      );
+      assert.equal((await state()).playback.playing, false);
+      await assertCursor();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await rows.last().click();
+      const focused = await state();
+      assert.equal(await card.locator(".event-zone").inputValue(), "2");
+      assert.match(
+        await card.locator(".section-result").innerText(),
+        /B теряет 0,095 с/,
+      );
+      assert.deepEqual(focused.range, [530, 720]);
+      assert.equal(focused.cursorM, 720);
+      assert.ok(focused.nativeCamera.zoom > 1);
+      assert.equal(await page.locator("#real-range-start").inputValue(), "530");
+      assert.equal(await page.locator("#real-range-end").inputValue(), "720");
+      await assertCursor();
+      assert.equal(await rows.last().getAttribute("aria-current"), "true");
+      const heading = card.locator(":scope > summary");
+      await heading.click();
+      await card.locator(".event-zone").waitFor({ state: "detached" });
+      await heading.click();
+      await card.locator(".event-zone").waitFor();
+      assert.equal(await card.locator(".event-zone").inputValue(), "2");
+      await shot("losses-selected");
+      await page.locator("#swap-real-pair").click();
+      await settled();
+      assert.equal((await state()).a, "2");
+      await list.locator("summary").click();
+      await list.locator("p").waitFor();
+      assert.equal(await rows.count(), 0);
+      assert.match(await list.innerText(), /B не проигрывает A/);
+    },
+  );
+  await check(
+    "Top losses: incomplete coverage and no matched episodes",
+    async () => {
+      const list = page.locator(".native-losses");
+      for (const variant of ["losses-partial", "losses-none"]) {
+        await fixture(variant);
+        await list.locator("summary").click();
+        await list.locator("p").waitFor();
+        if (variant === "losses-partial") {
+          assert.equal(await list.locator("button").count(), 2);
+          assert.deepEqual(await list.locator("strong").allTextContents(), [
+            "+0,095 с",
+            "+0,087 с",
+          ]);
+          await list.locator("button").first().click();
+          assert.deepEqual((await state()).range, [530, 720]);
+          await assertCursor();
+        } else {
+          assert.equal(await list.locator("button").count(), 0);
+          assert.match(await list.innerText(), /Недостаточно данных/);
+          assert.equal(await page.locator("#track-workspace").count(), 0);
+        }
+      }
+    },
+  );
+  await check(
     "Pending/cancel/retry/failure; stale pair and source completions cannot publish",
     async () => {
       await fixture("delayed");

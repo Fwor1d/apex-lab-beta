@@ -19,7 +19,9 @@ export function nativeMapHTML(s, transport) {
     <div class="native-loading-actions">${spatial.phase === "pending" ? '<progress aria-label="Проверка координат"></progress><button id="native-cancel">Отменить карту</button>' : ["failed", "cancelled", "unavailable"].includes(spatial.phase) ? '<button id="native-retry">Повторить проверку</button>' : ""}</div>
     <div class="native-stage" ${spatial.bounds ? "" : "hidden"}><svg id="native-scene" tabindex="0" role="img" aria-label="Локальные пути A и B. Стрелки: камера, плюс и минус: масштаб, Home: вписать." preserveAspectRatio="xMidYMid meet"><g id="native-paths"></g><g id="native-ranges"></g><g id="native-markers"></g><circle id="native-event-point" style="display:none" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/></svg></div>
     ${transport}
-    ${spatial.pairAvailable ? '<details class="native-events"><summary>Сравнение участка · A/B</summary><div class="event-comparison"></div></details>' : ""}
+    ${spatial.pairAvailable ? `
+      <details class="native-losses"><summary>Где потеряно время</summary><div class="loss-list"></div></details>
+      <details class="native-events"><summary>Сравнение участка · A/B</summary><div class="event-comparison"></div></details>` : ""}
     <div class="native-map-footer" ${spatial.bounds ? "" : "hidden"}><div><div class="native-legend"><span class="identity-a">A · базовый</span><span class="identity-b">B · разбираемый</span></div>${ready ? status : ""}<p id="native-position-status"></p><p id="native-follow-status"></p><p class="native-gesture-help">Протяжка — камера · щипок / колесо — масштаб</p></div><svg id="native-mini" tabindex="0" role="img" aria-label="Мини-карта общего кадра. Клик перемещает камеру; стрелки и Home управляют камерой." preserveAspectRatio="xMidYMid meet"></svg></div>
     <details class="native-provenance"><summary>Источник и ограничения карты</summary><p>Исходные отсчёты координат 10 Гц, без сглаживания и замыкания. Позиция — ближайший записанный отсчёт в пределах 0,051 с; пропуски и границы не экстраполируются. A и B сопоставлены по общей Lap Dist.</p><p>Единицы кадра: candidate-metre. Физический масштаб и географическая привязка независимо не подтверждены. Нейтральные маркеры не показывают физический yaw. Это не официальные границы или ширина трассы.</p><p>Начало торможения — пересечение 10%, отпускание — первое значение ниже 5%. Выход ограничен 150 м после отпускания или следующим торможением. Минимум скорости среди отсчётов не определяет апекс. Подача газа — от 20% в течение 0,30 с на выходе. Полный газ — переход к 100%. Данные педали не подтверждают фактическое ускорение. Сравниваются однозначные пары с разницей начала до 80 м.</p></details>
   </section>`;
@@ -174,8 +176,8 @@ export function mountNativeMap(root, store) {
     move(point.x, -point.y, Math.max(frame?.zoom ?? 1, 3));
     focusScene();
   }
-  function showSection({ startM, endM }) {
-    if (!fresh() || !fit || !frame) return;
+  function showSection({ startM, endM }, { focusMap = true } = {}) {
+    if (!fresh()) return;
     // Include sampled exit markers even when their nearest timestamps put
     // them a little outside the interval highlighted by pathData.
     const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
@@ -189,8 +191,7 @@ export function mountNativeMap(root, store) {
     for (const role of Object.keys(paths)) {
       if (!state.series[role]) continue;
       const exit = ownSource.positionAt(state[role], endM);
-      if (!exit) return;
-      include(exit);
+      if (exit) include(exit);
       for (const p of trajectory.paths[role].samples)
         if (p.distanceM >= startM && p.distanceM <= endM) include(p);
     }
@@ -198,9 +199,9 @@ export function mountNativeMap(root, store) {
     if (!store.seekDistance(endM)) return;
     state.playing = false;
     store.setAnalysisRange(startM, endM);
-    if (target) move(target.cx, target.cy, fit.width / target.width);
+    if (target && fit) move(target.cx, target.cy, fit.width / target.width);
     else reset();
-    focusScene();
+    if (focusMap) focusScene();
   }
   const updateEvents = mountEventPanel(host, store, listen, focusEvent, showSection);
   function update() {

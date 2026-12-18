@@ -1,4 +1,5 @@
 // Phase 5: only the active pair's original profile samples and validated delta.
+import { sectionTimeChange } from "./section-comparison.js";
 import {
   brakingEpisodes,
   COACHING_POLICY,
@@ -83,8 +84,30 @@ export function measuredEvents(analysis) {
       b: B,
       startM,
       endM,
-      changeS: analysis.intervalDelta(startM, endM),
+      changeS: sectionTimeChange(analysis, startM, endM),
     });
   }
   return pairs;
+}
+
+// Rank full precision losses, keeping the largest when windows overlap.
+// Touching endpoints share no elapsed time. Never split or shorten a window.
+export function topLosses(episodes) {
+  const ordered = episodes
+    .filter(({ changeS }) => Number.isFinite(changeS) && changeS > 0)
+    .sort(
+      (x, y) => y.changeS - x.changeS || x.startM - y.startM || x.endM - y.endM,
+    );
+  const selected = [];
+  for (const episode of ordered) {
+    if (
+      selected.some(
+        (other) => episode.startM < other.endM && other.startM < episode.endM,
+      )
+    )
+      continue;
+    selected.push(episode);
+    if (selected.length === 5) break;
+  }
+  return selected;
 }

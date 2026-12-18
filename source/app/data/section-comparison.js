@@ -91,26 +91,40 @@ function speedMetrics(analysis, id, startM, endM) {
   return values;
 }
 
-export function compareSection(analysis, startM, endM) {
-  const { pair, bounds } = analysis.summary;
+function validSection({ summary: { bounds } }, startM, endM) {
+  return (
+    Number.isFinite(startM) &&
+    Number.isFinite(endM) &&
+    startM < endM &&
+    startM >= bounds[0] &&
+    endM <= bounds[1]
+  );
+}
+
+// The ranking and the card must agree even for gaps between aligned samples.
+export function sectionTimeChange(analysis, startM, endM) {
+  const { pair } = analysis.summary;
   if (
-    ![startM, endM].every(Number.isFinite) ||
-    startM >= endM ||
-    startM < bounds[0] ||
-    endM > bounds[1]
+    !validSection(analysis, startM, endM) ||
+    ![pair.a, pair.b].every((id) =>
+      analysis.mappings[id].connected(startM, endM),
+    )
   )
     return null;
+  return analysis.intervalDelta(startM, endM);
+}
+
+export function compareSection(analysis, startM, endM) {
+  if (!validSection(analysis, startM, endM)) return null;
+  const { pair } = analysis.summary;
   const a = speedMetrics(analysis, pair.a, startM, endM);
   const b = speedMetrics(analysis, pair.b, startM, endM);
-  const continuous = [pair.a, pair.b].every((id) =>
-    analysis.mappings[id].connected(startM, endM),
-  );
   return {
     startM,
     endM,
     a,
     b,
-    changeS: continuous ? analysis.intervalDelta(startM, endM) : null,
+    changeS: sectionTimeChange(analysis, startM, endM),
     exitDifferenceMps: [a.exitMps, b.exitMps].every(Number.isFinite)
       ? b.exitMps - a.exitMps
       : null,

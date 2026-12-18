@@ -1,4 +1,4 @@
-import { measuredEvents } from "./data/measured-events.js";
+import { measuredEvents, topLosses } from "./data/measured-events.js";
 import { compareSection, RISE_POLICY } from "./data/section-comparison.js";
 
 const rows = [
@@ -34,6 +34,29 @@ function observation({ changeS, exitDifferenceMps }) {
   return `<div class="section-result" role="status"><span>Время на участке</span><strong>${time}</strong><p>${exit}</p></div>`;
 }
 
+function lossListHTML(episodes, synthetic) {
+  const losses = topLosses(episodes);
+  if (!losses.length) {
+    const hasTiming = episodes.some((e) => Number.isFinite(e.changeS));
+    return `<p>${hasTiming ? "На проверенных участках B не проигрывает A." : "Недостаточно данных для сравнения участков A/B."}</p>`;
+  }
+  const buttons = losses
+    .map((episode) => {
+      const { startM, endM, changeS } = episode;
+      const duration =
+        changeS < 0.0005 ? "&lt; 0,001 с" : `+${format(changeS, 3)} с`;
+      const width = (100 * changeS) / losses[0].changeS;
+      return `<li><button type="button" data-loss-index="${episodes.indexOf(episode)}">
+      <span class="loss-name">Участок ${format(startM)}–${distance(endM)}</span>
+      <strong>${duration}</strong>
+      <span class="loss-track" aria-hidden="true"><span style="width:${width}%"></span></span>
+    </button></li>`;
+    })
+    .join("");
+  return `<p>${synthetic ? "TEST · Синтетические данные" : "По измерениям"} · Потери B относительно A</p>
+    <ol>${buttons}</ol>`;
+}
+
 export function mountEventPanel(host, store, listen, focusEvent, showSection) {
   const panel = host.querySelector(".native-events");
   if (!panel) return null;
@@ -42,6 +65,10 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     state = store.state;
   const synthetic = source.descriptor.kind === "synthetic";
   const body = panel.querySelector(".event-comparison");
+  const losses = host.querySelector(".native-losses");
+  const list = losses.querySelector(".loss-list");
+  let episodes;
+  const getEpisodes = () => (episodes ??= measuredEvents(analysis));
   const marker = host.querySelector("#native-event-point");
   let choices,
     index = 0,
@@ -58,8 +85,16 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
       ? section[role][key]
       : choices[index][role]?.[key];
   }
+  function markCurrentLoss() {
+    for (const button of list.querySelectorAll("[data-loss-index]"))
+      button.setAttribute(
+        "aria-current",
+        String(index === Number(button.dataset.lossIndex)),
+      );
+  }
   function draw() {
     visibility = roles.map((role) => state.series[role]);
+    markCurrentLoss();
     const pair = choices[index];
     section = compareSection(analysis, pair.startM, pair.endM);
     const canShow =
@@ -99,24 +134,47 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
       ${pair.a ? `<details class="section-pedals"><summary>Точки торможения и газа</summary><table><thead><tr><th>Педали</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></details>` : ""}
       <p>Разгон определяем по росту скорости после минимума на ${speed(RISE_POLICY.gainMps)} и более за период от ${format(RISE_POLICY.durationS, 2)} с. Момент нажатия газа измеряется отдельно.</p>`;
   }
-  listen(panel, "toggle", () => {
-    if (!panel.open) return clear();
-    if (!choices) {
-      choices = measuredEvents(analysis);
-      const [startM, endM] = state.range;
-      const current = choices.findIndex(
-        (p) => p.startM === startM && p.endM === endM,
-      );
-      if (current >= 0) index = current;
-      else if (
-        !choices.length ||
-        state.range.some((d, i) => d !== analysis.summary.bounds[i])
-      ) {
-        choices.push({ startM, endM });
-        index = choices.length - 1;
-      }
+  function prepareChoices() {
+    if (choices) return;
+    choices = [...getEpisodes()];
+    const [startM, endM] = state.range;
+    const current = choices.findIndex(
+      (p) => p.startM === startM && p.endM === endM,
+    );
+    if (current >= 0) index = current;
+    else if (
+      !choices.length ||
+      state.range.some((d, i) => d !== analysis.summary.bounds[i])
+    ) {
+      choices.push({ startM, endM });
+      index = choices.length - 1;
     }
+  }
+  listen(losses, "toggle", () => {
+    if (!losses.open || list.childElementCount) return;
+    list.innerHTML = lossListHTML(getEpisodes(), synthetic);
+    if (choices) markCurrentLoss();
+  });
+  listen(list, "click", (event) => {
+    const button = event.target.closest("button[data-loss-index]");
+    if (!button) return;
+    prepareChoices();
+    index = Number(button.dataset.lossIndex);
+    clear();
+    panel.open = true;
     draw();
+    showSection(section, { focusMap: false });
+    panel.querySelector("summary").focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  });
+  listen(panel, "toggle", () => {
+    if (!panel.open) {
+      clear();
+      body.replaceChildren();
+      return;
+    }
+    prepareChoices();
+    if (!body.childElementCount) draw();
   });
   listen(body, "change", (e) => {
     if (!e.target.matches(".event-zone")) return;
