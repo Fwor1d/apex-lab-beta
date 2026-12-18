@@ -224,6 +224,10 @@ export function drawRealCharts(root, store) {
   const s = store.state,
     a = store.source.analysis;
   if (!a) return;
+  for (const [index, edge] of ["start", "end"].entries()) {
+    const field = root.querySelector("#real-range-" + edge);
+    if (field && field !== document.activeElement) field.value = s.range[index];
+  }
   for (const plot of root.querySelectorAll(".real-plot")) {
     const k = plot.dataset.channel,
       [label, unit, key, factor] = REAL_CHANNELS[k],

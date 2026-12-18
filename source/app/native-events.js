@@ -1,9 +1,9 @@
 import { measuredEvents } from "./data/measured-events.js";
+import { compareSection, RISE_POLICY } from "./data/section-comparison.js";
 
 const rows = [
   ["startM", "Начало торможения"],
   ["endM", "Отпускание тормоза"],
-  ["minSpeedAtM", "Мин. скорость"],
   ["sustainedThrottleM", "Подача газа"],
   ["fullThrottleM", "Полный газ"],
 ];
@@ -12,10 +12,29 @@ const format = (n, digits = 1) =>
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-const signed = (n, digits) => (n > 0 ? "+" : "") + format(n, digits);
+const missing = "Недостаточно данных";
 const distance = (n) => format(n) + " м";
+const speed = (n) => format(n * 3.6) + " км/ч";
+const roles = ["a", "b"];
 
-export function mountEventPanel(host, store, listen, focusEvent) {
+function observation({ changeS, exitDifferenceMps }) {
+  const time =
+    changeS === null
+      ? missing
+      : Math.abs(changeS) < 0.0005
+        ? "Разница менее 0,001 с"
+        : `B ${changeS > 0 ? "теряет" : "выигрывает"} ${format(Math.abs(changeS), 3)} с`;
+  const difference = exitDifferenceMps;
+  const exit =
+    difference === null
+      ? "Скорость на выходе · " + missing
+      : Math.abs(difference * 3.6) < 0.05
+        ? "На выходе разница менее 0,1 км/ч"
+        : `На выходе B был на ${speed(Math.abs(difference))} ${difference > 0 ? "быстрее" : "медленнее"} A`;
+  return `<div class="section-result" role="status"><span>Время на участке</span><strong>${time}</strong><p>${exit}</p></div>`;
+}
+
+export function mountEventPanel(host, store, listen, focusEvent, showSection) {
   const panel = host.querySelector(".native-events");
   if (!panel) return null;
   const source = store.source,
@@ -23,80 +42,100 @@ export function mountEventPanel(host, store, listen, focusEvent) {
     state = store.state;
   const synthetic = source.descriptor.kind === "synthetic";
   const body = panel.querySelector(".event-comparison");
-  let pairs,
+  const marker = host.querySelector("#native-event-point");
+  let choices,
     index = 0,
     selected = null,
-    visibility;
-  const marker = host.querySelector("#native-event-point");
-
+    visibility,
+    section;
+  const clear = () => {
+    selected = null;
+    marker.style.display = "none";
+  };
+  function pointDistance(role, key) {
+    // A missing shared-window metric must not fall back to a lap-specific window.
+    return Object.hasOwn(section[role], key)
+      ? section[role][key]
+      : choices[index][role]?.[key];
+  }
   function draw() {
-    visibility = [state.series.a, state.series.b];
-    const pair = pairs[index];
-    if (!pair) {
-      body.textContent = "Нет полных эпизодов с однозначным совпадением A и B.";
-      return;
+    visibility = roles.map((role) => state.series[role]);
+    const pair = choices[index];
+    section = compareSection(analysis, pair.startM, pair.endM);
+    const canShow =
+      roles.some((role) => state.series[role]) &&
+      roles.every(
+        (role) =>
+          !state.series[role] || source.positionAt(state[role], section.endM),
+      ) &&
+      source.timeAt(state.b, section.endM) !== null;
+    function cell(role, key, label) {
+      const metrics = section[role];
+      const d = pointDistance(role, key);
+      if (!Number.isFinite(d))
+        return `<td class="section-missing">${missing}</td>`;
+      const enabled =
+        state.series[role] &&
+        source.positionAt(state[role], d) &&
+        source.timeAt(state.b, d) !== null;
+      const minimum = key === "minSpeedAtM";
+      const value = minimum ? speed(metrics.minSpeedMps) : distance(d);
+      return `<td><button class="identity-${role}" data-point="${key}" data-role="${role}" aria-label="${label}, ${role.toUpperCase()}, ${value}${minimum ? ", " + distance(d) : ""}" ${enabled ? "" : "disabled"}>${value}${minimum ? `<small>${distance(d)}</small>` : ""}</button></td>`;
     }
-    const change = pair.changeS;
-    const time =
-      change === null
-        ? "Δ недоступна"
-        : Math.abs(change) < 0.0005
-          ? "Δ менее 0,001 с"
-          : `B ${change > 0 ? "теряет" : "выигрывает"} ${format(Math.abs(change), 3)} с`;
-    const cell = (role, key, label) => {
-      const zone = pair[role],
-        d = zone[key];
-      if (!Number.isFinite(d)) return "<td>—</td>";
-      const point = state.series[role] && source.positionAt(state[role], d);
-      const enabled = point && source.timeAt(state.b, d) !== null;
-      const speed =
-        key === "minSpeedAtM"
-          ? `<small>${format(zone.minSpeedMps * 3.6)} км/ч</small>`
-          : "";
-      const value = distance(d);
-      return `<td><button class="identity-${role}" data-point="${key}" data-role="${role}" aria-label="${label}, ${role.toUpperCase()}, ${value}${speed ? ", " + format(zone.minSpeedMps * 3.6) + " км/ч" : ""}" ${enabled ? "" : "disabled"}>${value}${speed}</button></td>`;
-    };
+    const row = ([key, label]) =>
+      `<tr><th scope="row">${label}</th>${roles.map((role) => cell(role, key, label)).join("")}</tr>`;
     body.innerHTML = `
-      <label class="field"><span>${synthetic ? "TEST · синтетические данные" : "REAL · по измерениям"} · Эпизод торможения</span>
-      <select class="event-zone">${pairs.map((p, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${i + 1} · ${distance(p.startM)} – ${distance(p.endM)}</option>`).join("")}</select></label>
-      <p class="event-result">${time} <span>на общем отрезке</span></p>
-      <table><thead><tr><th>Точка</th><th class="identity-a">A</th><th class="identity-b">B</th><th>B − A</th></tr></thead>
-      <tbody>${rows
-        .map(([key, label]) => {
-          const a = pair.a[key],
-            b = pair.b[key];
-          const diff =
-            Number.isFinite(a) && Number.isFinite(b)
-              ? signed(b - a, 1) + " м"
-              : "—";
-          return `<tr><th scope="row">${label}</th>${cell("a", key, label)}${cell("b", key, label)}<td>${diff}</td></tr>`;
-        })
-        .join("")}</tbody></table>
-      <p>Выберите дистанцию, чтобы перейти к точке. Значок «—» означает отсутствие подтверждённого значения. Для перехода нужны видимый путь, позиция и привязка времени.</p>
-      <p>Плюс в метрах означает, что B достиг точки дальше по трассе. Изменение Δ за отрезок не устанавливает причину разницы во времени. Отрезки могут пересекаться.</p>`;
+      <label class="field"><span>${synthetic ? "TEST · синтетические данные" : "REAL · по измерениям"} · Участок</span>
+      <select class="event-zone">${choices.map((p, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${p.a ? i + 1 : "График"} · ${distance(p.startM)} – ${distance(p.endM)}</option>`).join("")}</select></label>
+      ${observation(section)}
+      <table><thead><tr><th>Показатель</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead>
+      <tbody>
+        ${row(["minSpeedAtM", "Мин. скорость"])}
+        ${row(["accelerationM", "Начало разгона"])}
+        <tr><th scope="row">На выходе<small>${distance(section.endM)}</small></th>${roles.map((role) => `<td class="identity-${role}">${section[role].exitMps === null ? missing : speed(section[role].exitMps)}</td>`).join("")}</tr>
+      </tbody></table>
+      <button class="show-section" ${canShow ? "" : "disabled"}>Показать на карте</button>
+      <p>${canShow ? "Карта и графики покажут один участок. Курсор встанет на выходе." : "Нет доступной позиции на выходе для видимых путей."}</p>
+      ${pair.a ? `<details class="section-pedals"><summary>Точки торможения и газа</summary><table><thead><tr><th>Педали</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></details>` : ""}
+      <p>Разгон определяем по росту скорости после минимума на ${speed(RISE_POLICY.gainMps)} и более за период от ${format(RISE_POLICY.durationS, 2)} с. Момент нажатия газа измеряется отдельно.</p>`;
   }
   listen(panel, "toggle", () => {
-    if (panel.open) {
-      pairs ??= measuredEvents(analysis);
-      draw();
-    } else {
-      selected = null;
-      marker.style.display = "none";
+    if (!panel.open) return clear();
+    if (!choices) {
+      choices = measuredEvents(analysis);
+      const [startM, endM] = state.range;
+      const current = choices.findIndex(
+        (p) => p.startM === startM && p.endM === endM,
+      );
+      if (current >= 0) index = current;
+      else if (
+        !choices.length ||
+        state.range.some((d, i) => d !== analysis.summary.bounds[i])
+      ) {
+        choices.push({ startM, endM });
+        index = choices.length - 1;
+      }
     }
+    draw();
   });
   listen(body, "change", (e) => {
     if (!e.target.matches(".event-zone")) return;
     index = e.target.selectedIndex;
-    selected = null;
-    marker.style.display = "none";
+    clear();
     draw();
     body.querySelector(".event-zone").focus({ preventScroll: true });
   });
   listen(body, "click", (e) => {
+    if (e.target.closest(".show-section")) {
+      clear();
+      showSection(section);
+      return;
+    }
     const button = e.target.closest("button[data-point]");
-    if (!button || button.disabled || !pairs) return;
+    if (!button || button.disabled || !choices) return;
     const { role, point: key } = button.dataset;
-    const d = pairs[index][role][key];
+    const d = pointDistance(role, key);
+    if (!Number.isFinite(d)) return;
     const p = source.positionAt(state[role], d);
     if (!p || !state.series[role] || source.timeAt(state.b, d) === null) return;
     state.playing = false;
@@ -107,15 +146,12 @@ export function mountEventPanel(host, store, listen, focusEvent) {
     focusEvent(p, d);
   });
   return (unit) => {
-    if (!panel.open || !pairs) return;
+    if (!panel.open || !choices) return;
     if (visibility[0] !== state.series.a || visibility[1] !== state.series.b)
       draw();
     if (!selected) return;
-    if (!state.series[selected.role] || state.cursorM !== selected.d) {
-      marker.style.display = "none";
-      selected = null;
-      return;
-    }
+    if (!state.series[selected.role] || state.cursorM !== selected.d)
+      return clear();
     marker.style.display = "";
     marker.setAttribute("r", 14 * unit);
   };

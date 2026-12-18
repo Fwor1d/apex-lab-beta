@@ -125,6 +125,16 @@ async function fixture(variant = "normal", nativePoints = 201) {
       const f = trajectoryFixture({
         variant,
         nativePoints,
+        profileMutation(profile, j) {
+          if (variant !== "section" && variant !== "section-gap") return;
+          for (const sample of profile.samples) {
+            const d = sample.distanceM, minimum = 133 + j * 6;
+            sample.speedMps = 30 - j + Math.max(0, minimum - d) * 0.09
+              + Math.min(75, Math.max(0, d - minimum)) * (j ? 0.075 : 0.09);
+            if (variant === "section-gap" && !j && d >= 190 && d <= 210)
+              sample.speedMps = null;
+          }
+        },
         beforeCall: async (action) => {
           if (action === "native-trajectory" && variant === "failed")
             throw Error("PRIVATE SENTINEL");
@@ -298,10 +308,12 @@ try {
   );
   await check("Measured events use sampled coordinates, pause playback and preserve the analysis range", async () => {
     const panel = page.locator(".native-events");
-    await panel.locator("summary").click();
+    await panel.locator(":scope > summary").click();
     await panel.locator(".event-zone").waitFor();
     assert.match(await panel.innerText(), /синтетические данные/);
     assert.equal(await panel.locator('[data-point="fullThrottleM"]').count(), 0);
+    assert.match(await panel.locator("tbody tr").nth(1).innerText(),/Недостаточно данных/);
+    await panel.locator(".section-pedals summary").click();
     for (const [width, height] of [[1440,900],[390,844],[320,640],[844,390]]) {
       await page.setViewportSize({width,height});
       const ok = await panel.evaluate(el =>
@@ -336,7 +348,31 @@ try {
     }
     await panel.locator(".event-zone").selectOption("1");
     assert.equal(await circle.isVisible(),false);
-    await panel.locator("summary").click();
+    const section = await page.evaluate(async () => {
+      const {appStore} = await import("./core/context.js");
+      const {measuredEvents} = await import("./data/measured-events.js");
+      const pair = measuredEvents(appStore.source.analysis)[1];
+      return [pair.startM,pair.endM];
+    });
+    await panel.locator(".show-section").click();
+    await assertCursor();
+    const focused = await state();
+    assert.equal(focused.cursorM,section[1]);
+    assert.deepEqual(focused.range,section);
+    assert.equal(focused.playback.playing,false);
+    assert.ok(focused.nativeCamera.zoom>1);
+    for(const [i,edge] of ["start","end"].entries())
+      assert.equal(Number(await page.locator("#real-range-"+edge).inputValue()),section[i]);
+    assert.ok(await page.locator("[data-native-range]").evaluateAll(paths=>{
+      const v=document.querySelector("#native-scene").viewBox.baseVal;
+      return paths.every(path=>{
+        const b=path.getBBox();
+        return b.width>0 && b.x>=v.x && b.y>=v.y && b.x+b.width<=v.x+v.width && b.y+b.height<=v.y+v.height;
+      });
+    }));
+    await shot("section-focus");
+    await panel.locator(":scope > summary").click();
+    await command("setAnalysisRange",range);
     await page.locator("#native-fit").click();
     await command("seekDistance",[1000]);
   });
@@ -622,6 +658,40 @@ try {
       await shot("native-partial");
     },
   );
+  await check("Section card separates speed growth from pedal input and withholds missing values", async () => {
+    const panel = page.locator(".native-events");
+    await fixture("section");
+    await panel.locator(":scope > summary").click();
+    await panel.locator(".event-zone").waitFor();
+    assert.match(await panel.locator(".section-result").innerText(),/8,8 км.ч медленнее/);
+    const acceleration = panel.locator('[data-point="accelerationM"][data-role="a"]');
+    await acceleration.click();
+    assert.equal((await state()).cursorM,133);
+    await assertCursor();
+    await panel.locator(".section-pedals summary").click();
+    await panel.locator('[data-point="sustainedThrottleM"][data-role="a"]').click();
+    assert.equal((await state()).cursorM,130);
+    await assertCursor();
+    await fixture("section-gap");
+    await panel.locator(":scope > summary").click();
+    await panel.locator(".event-zone").waitFor();
+    assert.match(await panel.locator(".section-result").innerText(), /Недостаточно данных/);
+    assert.equal(await panel.locator('[data-point="minSpeedAtM"][data-role="a"]').count(),0);
+    assert.equal(await acceleration.count(),0);
+    assert.equal(await panel.locator('[data-point="minSpeedAtM"][data-role="b"]').count(),1);
+    await shot("section-incomplete");
+    await command("setAnalysisRange",[110,175]);
+    await mode("pitwall");
+    await mode("map");
+    await settled();
+    await panel.locator(":scope > summary").click();
+    await panel.locator(".event-zone").waitFor();
+    assert.match(await panel.locator("option:checked").innerText(),/График.*110,0.*175,0/);
+    await panel.locator(".show-section").click();
+    assert.equal((await state()).cursorM,175);
+    assert.deepEqual((await state()).range,[110,175]);
+    await assertCursor();
+  });
   await check(
     "Pending/cancel/retry/failure; stale pair and source completions cannot publish",
     async () => {
