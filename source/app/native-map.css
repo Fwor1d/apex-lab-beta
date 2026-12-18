@@ -327,3 +327,72 @@
     grid-column: 1 / -1;
   }
 }
+
+.native-events {
+  grid-column: 1 / -1;
+  border-block: 1px solid #34434c;
+}
+.native-events summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.event-comparison .field {
+  margin: 0;
+}
+.event-comparison select {
+  width: 100%;
+}
+.event-comparison table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.event-comparison td, .event-comparison th {
+  white-space: normal;
+  text-align: center;
+  padding: 4px 2px;
+  border: 0;
+}
+.event-comparison th:first-child {
+  text-align: left;
+  width: 31%;
+  overflow-wrap: anywhere;
+}
+.event-comparison button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow-wrap: anywhere;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  font: inherit;
+  white-space: normal;
+}
+.event-comparison small {
+  display: block;
+  font-size: 11px;
+}
+.event-comparison p {
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.event-comparison .event-result {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+.event-result span {
+  font-weight: 400;
+  font-size: 13px;
+}
+@media (max-width: 500px) {
+  .event-comparison table { font-size: 12px; }
+}

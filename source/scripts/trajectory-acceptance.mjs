@@ -208,7 +208,7 @@ async function assertCursor() {
 try {
   await page.goto(origin + base + "#telemetry");
   await check(
-    "Native engine synthetic A/B paths, common raw frame, labels and disabled events",
+    "Native engine synthetic A/B paths, common raw frame, labels and no DEMO overlays",
     async () => {
       await fixture();
       assert.equal((await state()).spatialStatus.phase, "ready");
@@ -296,6 +296,50 @@ try {
       await page.setViewportSize({ width: 1440, height: 900 });
     },
   );
+  await check("Measured events use sampled coordinates, pause playback and preserve the analysis range", async () => {
+    const panel = page.locator(".native-events");
+    await panel.locator("summary").click();
+    await panel.locator(".event-zone").waitFor();
+    assert.match(await panel.innerText(), /синтетические данные/);
+    assert.equal(await panel.locator('[data-point="fullThrottleM"]').count(), 0);
+    for (const [width, height] of [[1440,900],[390,844],[320,640],[844,390]]) {
+      await page.setViewportSize({width,height});
+      const ok = await panel.evaluate(el =>
+        el.scrollWidth <= el.clientWidth + 1 &&
+        [...el.querySelectorAll("button")].every(button => {
+          const r = button.getBoundingClientRect();
+          return r.width >= 44 && r.height >= 44 && button.scrollWidth <= button.clientWidth + 1;
+        }));
+      assert.ok(ok, "Event controls at " + width);
+    }
+    await page.setViewportSize({width:1440,height:900});
+    const range = (await state()).range;
+    await page.locator("#play").click();
+    await panel.locator('[data-point="startM"][data-role="a"]').click();
+    assert.equal((await state()).playback.playing, false);
+    assert.equal((await state()).cursorM,100);
+    await assertCursor();
+    const circle = page.locator("#native-event-point");
+    assert.ok(await circle.isVisible());
+    await shot("measured-event");
+    for (const role of ["a","b"]) {
+      await panel.locator(`[data-point="endM"][data-role="${role}"]`).click();
+      await assertCursor();
+      const p=await page.evaluate(async role=>{
+        const {appStore}=await import("./core/context.js");
+        const s=appStore.snapshot();
+        return appStore.source.positionAt(s[role],s.cursorM);
+      },role);
+      assert.equal(Number(await circle.getAttribute("cx")), p.x);
+      assert.equal(Number(await circle.getAttribute("cy")), -p.y);
+      assert.deepEqual((await state()).range,range);
+    }
+    await panel.locator(".event-zone").selectOption("1");
+    assert.equal(await circle.isVisible(),false);
+    await panel.locator("summary").click();
+    await page.locator("#native-fit").click();
+    await command("seekDistance",[1000]);
+  });
   await check(
     "B-time seek, graph keyboard, range highlights and playback share one cursor",
     async () => {

@@ -75,6 +75,8 @@ console.log(
 
 for (const file of [
   "app/native-map.js",
+  "app/native-events.js",
+  "app/data/measured-events.js",
   "app/native-camera.js",
   "app/data/native-spatial.js",
 ]) {

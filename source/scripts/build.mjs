@@ -10,7 +10,7 @@ if(!/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(base))throw Error('Invalid static base');
 await fs.rm(out,{recursive:true,force:true});await fs.mkdir(out,{recursive:true});
 await fs.cp(path.join(root,'app'),out,{recursive:true,filter:p=>!p.endsWith('.md')});
 // app/ is flattened in dist; the shared engine remains at dist/engine.
-for(const name of ['recording-source.js','measured-analysis.js','native-spatial.js']){const adapter=path.join(out,'data',name);
+for(const name of ['recording-source.js','measured-analysis.js','measured-events.js','native-spatial.js']){const adapter=path.join(out,'data',name);
 await fs.writeFile(adapter,(await fs.readFile(adapter,'utf8')).replaceAll('../../engine/', '../engine/'));}
 await fs.cp(path.join(root,'engine/apps/browser-telemetry/src'),path.join(out,'engine/apps/browser-telemetry/src'),{recursive:true});
 await fs.cp(path.join(root,'engine/apps/browser-telemetry/data'),path.join(out,'engine/apps/browser-telemetry/data'),{recursive:true});
