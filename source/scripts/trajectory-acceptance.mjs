@@ -692,7 +692,7 @@ try {
     await mode("pitwall");
     await mode("map");
     await settled();
-    await panel.locator(":scope > summary").click();
+    assert.equal(await panel.evaluate((el) => el.open), true);
     await checkSectionSelector(panel);
     assert.match(await panel.locator("option:checked").innerText(),/График.*110,0.*175,0/);
     await panel.locator(".show-section").click();
@@ -900,6 +900,50 @@ try {
         }
       }
       await page.setViewportSize({ width: 1440, height: 900 });
+    },
+  );
+  await check(
+    "A ranked section survives channel and tab changes, supports graph selections and clears on swap",
+    async () => {
+      await fixture("losses");
+      const list = page.locator(".native-losses");
+      const card = page.locator(".native-events");
+      const summary = page.locator("#graph-section-time");
+      const details = card.locator(".section-pedals");
+      await list.locator("summary").click();
+      await list.locator("button").nth(1).click();
+      await details.locator("summary").click();
+      await details.locator("table").waitFor();
+      const original = await state();
+      await card.locator(".show-charts").click();
+      assert.equal(await summary.innerText(), "B теряет 0,104 с");
+      await page.locator("#real-channel").selectOption("brake");
+      await mode("pitwall");
+      await mode("map");
+      await settled();
+      for (const element of [list, card, details])
+        assert.equal(await element.evaluate((el) => el.open), true);
+      assert.equal(await list.locator("button").nth(1).getAttribute("aria-current"), "true");
+      assert.deepEqual((await state()).range, original.range);
+      assert.equal((await state()).cursorM, original.cursorM);
+      assert.deepEqual((await state()).nativeCamera, original.nativeCamera);
+      await page.locator("[data-real-range=left]").click();
+      const custom = await state();
+      assert.notDeepEqual(custom.range, original.range);
+      await page.locator("[data-compare-range]").click();
+      assert.match(await card.locator("option:checked").innerText(), /График/);
+      assert.equal(await card.locator(".section-result strong").innerText(), await summary.innerText());
+      assert.equal((await state()).cursorM, custom.cursorM);
+      await card.locator("[data-resume-loss]").click();
+      assert.deepEqual((await state()).range, original.range);
+      assert.equal((await state()).cursorM, original.cursorM);
+      assert.equal(await card.locator("[data-back-to-losses]").innerText(), "К списку · 2 из 5");
+      await assertCursor();
+      await page.locator("#swap-real-pair").click();
+      await settled();
+      assert.equal(await list.evaluate((el) => el.open), false);
+      assert.equal(await card.evaluate((el) => el.open), false);
+      assert.equal((await state()).nativeReview.lastRank, undefined);
     },
   );
   await check(

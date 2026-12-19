@@ -17,13 +17,16 @@ const distance = (n) => format(n) + " м";
 const speed = (n) => format(n * 3.6) + " км/ч";
 const roles = ["a", "b"];
 
+export function sectionTimeLabel(changeS) {
+  return !Number.isFinite(changeS)
+    ? missing
+    : Math.abs(changeS) < 0.0005
+      ? "Разница менее 0,001 с"
+      : `B ${changeS > 0 ? "теряет" : "выигрывает"} ${format(Math.abs(changeS), 3)} с`;
+}
+
 function observation({ changeS, exitDifferenceMps }) {
-  const time =
-    changeS === null
-      ? missing
-      : Math.abs(changeS) < 0.0005
-        ? "Разница менее 0,001 с"
-        : `B ${changeS > 0 ? "теряет" : "выигрывает"} ${format(Math.abs(changeS), 3)} с`;
+  const time = sectionTimeLabel(changeS);
   const difference = exitDifferenceMps;
   const exit =
     difference === null
@@ -56,8 +59,12 @@ function lossListHTML(episodes, losses, synthetic) {
     <ol>${buttons}</ol>`;
 }
 
-function lossNavigation(rank, count) {
-  if (rank < 0) return "";
+function lossNavigation(rank, count, lastRank) {
+  if (rank < 0) {
+    if (!Number.isInteger(lastRank) || lastRank < 0 || lastRank >= count)
+      return "";
+    return `<div class="loss-navigation"><button type="button" data-resume-loss>Вернуться к потере · ${lastRank + 1} из ${count}</button></div>`;
+  }
   return `<div role="group" class="loss-navigation" aria-label="Просмотр потерь">
     ${count > 1 ? `<button type="button" data-loss-step="-1" aria-label="Предыдущая потеря" ${rank === 0 ? "disabled" : ""}>←</button>` : ""}
     <button type="button" data-back-to-losses>К списку · ${rank + 1} из ${count}</button>
@@ -73,6 +80,10 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     state = store.state;
   const synthetic = source.descriptor.kind === "synthetic";
   const body = panel.querySelector(".event-comparison");
+  const review = state.nativeReview;
+  const graphLink = host
+    .closest(".real-native-grid")
+    ?.querySelector("[data-compare-range]");
   const losses = host.querySelector(".native-losses");
   const list = losses.querySelector(".loss-list");
   let episodes, ranked;
@@ -108,6 +119,17 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     visibility = roles.map((role) => state.series[role]);
     markCurrentLoss();
     const pair = choices[index];
+    const previous = review.selection;
+    if (
+      previous?.startM !== pair.startM ||
+      previous?.endM !== pair.endM ||
+      previous?.ranked !== reviewing
+    )
+      review.selection = {
+        startM: pair.startM,
+        endM: pair.endM,
+        ranked: reviewing,
+      };
     section = compareSection(analysis, pair.startM, pair.endM);
     const canShow =
       roles.some((role) => state.series[role]) &&
@@ -132,7 +154,7 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     const row = ([key, label]) =>
       `<tr><th scope="row">${label}</th>${roles.map((role) => cell(role, key, label)).join("")}</tr>`;
     body.innerHTML = `
-      ${lossNavigation(currentRank(), ranked?.length)}
+      ${lossNavigation(currentRank(), ranked?.length ?? 0, review.lastRank)}
       <label class="field"><span>${synthetic ? "TEST · синтетические данные" : "REAL · по измерениям"} · Участок</span>
       <select class="event-zone">${choices.map((p, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${p.a ? "" : "График · "}${distance(p.startM)} – ${distance(p.endM)}</option>`).join("")}</select></label>
       ${observation(section)}
@@ -142,45 +164,76 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
         ${row(["accelerationM", "Начало разгона"])}
         <tr><th scope="row">На выходе<small>${distance(section.endM)}</small></th>${roles.map((role) => `<td class="identity-${role}">${section[role].exitMps === null ? missing : speed(section[role].exitMps)}</td>`).join("")}</tr>
       </tbody></table>
-      <button class="show-section" ${canShow ? "" : "disabled"}>Показать на карте</button>
-      <p>${canShow ? "Карта и графики покажут один участок. Курсор встанет на выходе." : "Нет доступной позиции на выходе для видимых путей."}</p>
-      ${pair.a ? `<details class="section-pedals"><summary>Точки торможения и газа</summary><table><thead><tr><th>Педали</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></details>` : ""}
+      <div class="section-actions">
+        <button type="button" class="show-section" ${canShow ? "" : "disabled"}>Показать на карте</button>
+        ${graphLink ? '<button type="button" class="show-charts">К графикам</button>' : ""}
+      </div>
+      <p>${canShow ? "При переходе на карту курсор встанет на выходе." : "Позиция на выходе недоступна. Участок можно открыть на графиках."}</p>
+      ${pair.a ? `<details class="section-pedals" ${review.pedalsOpen ? "open" : ""}><summary>Точки торможения и газа</summary><table><thead><tr><th>Педали</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></details>` : ""}
       <p>Разгон определяем по росту скорости после минимума на ${speed(RISE_POLICY.gainMps)} и более за период от ${format(RISE_POLICY.durationS, 2)} с. Момент нажатия газа измеряется отдельно.</p>`;
   }
-  function prepareChoices() {
-    if (choices) return;
+  function selectBounds(startM, endM, useRanking = false) {
     choices = [...getEpisodes()];
-    const [startM, endM] = state.range;
-    const current = choices.findIndex(
-      (p) => p.startM === startM && p.endM === endM,
-    );
-    if (current >= 0) index = current;
-    else if (
-      !choices.length ||
-      state.range.some((d, i) => d !== analysis.summary.bounds[i])
-    ) {
+    index = choices.findIndex((p) => p.startM === startM && p.endM === endM);
+    if (index < 0) {
       choices.push({ startM, endM });
       index = choices.length - 1;
     }
+    if (useRanking) prepareList();
+    reviewing = useRanking && ranked.includes(choices[index]);
   }
-  listen(losses, "toggle", () => {
-    if (!losses.open || list.childElementCount) return;
+  function prepareChoices() {
+    if (choices) return;
+    if (review.selection) {
+      const { startM, endM, ranked: useRanking } = review.selection;
+      selectBounds(startM, endM, useRanking);
+    } else if (
+      getEpisodes().length &&
+      state.range.every((d, i) => d === analysis.summary.bounds[i])
+    ) {
+      choices = [...episodes];
+      index = 0;
+    } else selectBounds(...state.range);
+  }
+  function prepareList() {
+    if (list.childElementCount) return;
     ranked = topLosses(getEpisodes());
     list.innerHTML = lossListHTML(episodes, ranked, synthetic);
     if (choices) markCurrentLoss();
+  }
+  listen(losses, "toggle", () => {
+    review.listOpen = losses.open;
+    if (losses.open) prepareList();
+  });
+  function focusCard() {
+    panel.querySelector("summary").focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  }
+  listen(graphLink, "click", () => {
+    const [startM, endM] = state.range;
+    const saved = review.selection;
+    const same = saved?.startM === startM && saved?.endM === endM;
+    selectBounds(startM, endM, same && saved.ranked);
+    clear();
+    review.cardOpen = true;
+    panel.open = true;
+    draw();
+    focusCard();
   });
   function openLoss(episode, step) {
     prepareChoices();
     index = choices.indexOf(episode);
     reviewing = true;
+    review.lastRank = ranked.indexOf(episode);
     clear();
+    review.cardOpen = true;
     panel.open = true;
     draw();
     showSection(section, { focusMap: false });
-    const target = step
-      ? (body.querySelector(`[data-loss-step="${step}"]:enabled`) ??
-        body.querySelector("[data-back-to-losses]"))
-      : panel.querySelector("summary");
+    if (!step) return focusCard();
+    const target =
+      body.querySelector(`[data-loss-step="${step}"]:enabled`) ??
+      body.querySelector("[data-back-to-losses]");
     target.focus({ preventScroll: true });
     panel.scrollIntoView({ block: "start" });
   }
@@ -188,7 +241,20 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     const button = event.target.closest("button[data-loss-index]");
     if (button) openLoss(episodes[Number(button.dataset.lossIndex)]);
   });
+  listen(
+    body,
+    "toggle",
+    (event) => {
+      if (
+        event.target.matches(".section-pedals") &&
+        body.contains(event.target)
+      )
+        review.pedalsOpen = event.target.open;
+    },
+    { capture: true },
+  );
   listen(panel, "toggle", () => {
+    review.cardOpen = panel.open;
     if (!panel.open) {
       clear();
       body.replaceChildren();
@@ -213,6 +279,11 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     body.querySelector(".event-zone").focus({ preventScroll: true });
   });
   listen(body, "click", (e) => {
+    if (e.target.closest("[data-resume-loss]")) {
+      const previous = ranked[review.lastRank];
+      if (previous) openLoss(previous);
+      return;
+    }
     if (e.target.closest("[data-back-to-losses]")) {
       losses.open = true;
       const row = list.querySelector('[aria-current="true"]');
@@ -224,6 +295,20 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     if (step) {
       const next = ranked[currentRank() + step];
       if (next) openLoss(next, step);
+      return;
+    }
+    if (e.target.closest(".show-charts")) {
+      const { startM, endM } = section;
+      state.playing = false;
+      store.setAnalysisRange(startM, endM);
+      if (
+        state.cursorM === null ||
+        state.cursorM < startM ||
+        state.cursorM > endM
+      )
+        store.seekDistance(endM);
+      graphLink.focus({ preventScroll: true });
+      graphLink.closest(".graph-section").scrollIntoView({ block: "start" });
       return;
     }
     if (e.target.closest(".show-section")) {
@@ -245,8 +330,30 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     marker.setAttribute("cy", -p.y);
     focusEvent(p, d);
   });
+  // Rebuild local choices from the active pair. Restoration must never seek,
+  // change the range, move the camera, or steal focus from a chart control.
+  if (review.listOpen || Number.isInteger(review.lastRank)) prepareList();
+  if (review.selection || review.cardOpen) prepareChoices();
+  if (review.listOpen) losses.open = true;
+  if (review.cardOpen) {
+    panel.open = true;
+    draw();
+  } else if (choices) markCurrentLoss();
+
   return (unit) => {
-    if (!panel.open || !choices) return;
+    const saved = review.selection;
+    if (
+      saved &&
+      choices &&
+      (saved.startM !== choices[index].startM ||
+        saved.endM !== choices[index].endM)
+    ) {
+      clear();
+      selectBounds(saved.startM, saved.endM, saved.ranked);
+      if (panel.open) draw();
+      else markCurrentLoss();
+    }
+    if (!panel.open || !section || !body.childElementCount) return;
     if (visibility[0] !== state.series.a || visibility[1] !== state.series.b)
       draw();
     if (!selected) return;

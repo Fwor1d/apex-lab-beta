@@ -506,6 +506,7 @@
   flex: 0 0 44px;
   font-size: 19px;
 }
+.loss-navigation [data-resume-loss],
 .loss-navigation [data-back-to-losses] {
   color: var(--lime);
   font-size: 14px;
@@ -515,4 +516,48 @@
 }
 .loss-list button {
   scroll-margin-block: 70px;
+}
+.section-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  margin-top: 12px;
+  gap: 8px;
+}
+.section-actions button:only-child {
+  grid-column: 1 / -1;
+}
+.event-comparison .section-actions button {
+  margin: 0;
+  padding-inline: 5px;
+  font-size: 14px;
+}
+.graph-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #10161b;
+  border-radius: 8px;
+  scroll-margin-top: 76px;
+}
+.graph-section span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.graph-section strong {
+  display: block;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.graph-section button {
+  min-height: 44px;
+  font-size: 14px;
+}
+@media (max-width: 500px) {
+  .graph-section button {
+    width: 100%;
+  }
 }

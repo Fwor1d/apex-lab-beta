@@ -1,4 +1,6 @@
 // R5.2 presentation for a measured source. No SQL, alignment, clock, or demo fallback.
+import { sectionTimeChange } from "./data/section-comparison.js";
+import { sectionTimeLabel } from "./native-events.js";
 import { nativeMapHTML } from "./native-map.js";
 import { escapeHTML as esc } from "./sessions.js";
 import { displaySegments } from "./data/measured-analysis.js";
@@ -79,6 +81,13 @@ function qualityHTML(a) {
     )}</dl><p>Локальные записанные траектории проверяются независимо во вкладке «Карта». Географическая привязка, yaw, официальные сектора и причины потери времени здесь не установлены.</p><a href="#sessions">Исходная сессия и проверки качества</a></section>`;
 }
 function chartsHTML(s) {
+  const sectionLink =
+    s.mode === "map" && s.spatialStatus.pairAvailable
+      ? `<div class="graph-section">
+        <div><span>Время на участке · B − A</span><strong id="graph-section-time"></strong></div>
+        <button type="button" data-compare-range>К карточке участка</button>
+      </div>`
+      : "";
   return `<section class="trace-dock real-trace-dock"><div class="traces"><div class="section-head"><h2>Pit Wall · сигналы по дистанции</h2><button data-real-range="full">Весь диапазон</button></div><div class="signal-controls"><label class="field"><span>Основной канал</span><select id="real-channel">${Object.entries(
     REAL_CHANNELS,
   )
@@ -97,7 +106,7 @@ function chartsHTML(s) {
     )
     .join(
       "",
-    )}</div></div></div><div class="row spread"><div class="series-controls">${["a", "b"].map((r) => `<label class="check identity-${r}"><input id="real-series-${r}" type="checkbox" ${s.series[r] ? "checked" : ""}>${r.toUpperCase()} · ${r === "a" ? "сплошная" : "штриховая"}</label>`).join("")}</div><button data-real-range="zoom">Приблизить курсор</button></div><div class="real-range-tools"><button data-real-range="left" aria-label="Сместить интервал влево">←</button><label class="field"><span>От, м</span><input id="real-range-start" type="number" step="any" value="${s.range[0]}"></label><label class="field"><span>До, м</span><input id="real-range-end" type="number" step="any" value="${s.range[1]}"></label><button data-real-range="right" aria-label="Сместить интервал вправо">→</button></div><div id="plots">${
+    )}</div></div></div><div class="row spread"><div class="series-controls">${["a", "b"].map((r) => `<label class="check identity-${r}"><input id="real-series-${r}" type="checkbox" ${s.series[r] ? "checked" : ""}>${r.toUpperCase()} · ${r === "a" ? "сплошная" : "штриховая"}</label>`).join("")}</div><button data-real-range="zoom">Приблизить курсор</button></div><div class="real-range-tools"><button data-real-range="left" aria-label="Сместить интервал влево">←</button><label class="field"><span>От, м</span><input id="real-range-start" type="number" step="any" value="${s.range[0]}"></label><label class="field"><span>До, м</span><input id="real-range-end" type="number" step="any" value="${s.range[1]}"></label><button data-real-range="right" aria-label="Сместить интервал вправо">→</button></div>${sectionLink}<div id="plots">${
     s.signals
       .filter((k) => REAL_CHANNELS[k])
       .map(
@@ -224,6 +233,12 @@ export function drawRealCharts(root, store) {
   const s = store.state,
     a = store.source.analysis;
   if (!a) return;
+  if (root.querySelector("#graph-section-time"))
+    setText(
+      root,
+      "graph-section-time",
+      sectionTimeLabel(sectionTimeChange(a, ...s.range)),
+    );
   for (const [index, edge] of ["start", "end"].entries()) {
     const field = root.querySelector("#real-range-" + edge);
     if (field && field !== document.activeElement) field.value = s.range[index];

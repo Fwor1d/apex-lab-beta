@@ -23,6 +23,8 @@ export function createAppStore(initialSource) {
       message: "Откройте карту для проверки координат.",
     },
     nativeCamera: null,
+    // UI preferences and section bounds only, scoped to the current pair.
+    nativeReview: {},
     selectedLapId: null,
     importStatus: {
       phase: "idle",
@@ -141,6 +143,7 @@ export function createAppStore(initialSource) {
       message: "Откройте карту для проверки координат.",
     };
     data.nativeCamera = null;
+    data.nativeReview = {};
   }
   async function loadTrajectory(retry = false) {
     if (
@@ -435,6 +438,15 @@ export function createAppStore(initialSource) {
       start = Math.max(bounds[0], start);
       end = Math.min(bounds[1], end);
       if (end <= start) return false;
+      const review = data.nativeReview;
+      if (
+        (start !== data.range[0] || end !== data.range[1]) &&
+        (review.cardOpen || review.selection) &&
+        (review.selection?.startM !== start || review.selection?.endM !== end)
+      ) {
+        review.selection = { startM: start, endM: end, ranked: false };
+        review.pedalsOpen = false;
+      }
       data.range = [start, end];
       notify();
       return true;
