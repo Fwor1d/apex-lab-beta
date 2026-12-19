@@ -1058,6 +1058,77 @@ try {
     },
   );
   await check(
+    "Heat preview leaves cursor and camera intact, then opens the same A/B interval",
+    async () => {
+      await fixture("losses-mixed");
+      const heat = page.locator(".time-heat");
+      const slider = heat.locator("input");
+      const value = heat.locator(".heat-value strong");
+      const before = await state();
+      assert.equal(await page.locator("#native-heat path").count(), 0);
+      await heat.locator("summary").click();
+      await page.locator("#native-heat path").first().waitFor({ state: "attached" });
+      await slider.press("End");
+      assert.match(await value.innerText(), /B теряет/);
+      await slider.press("Home");
+      const gain = await value.innerText();
+      assert.match(gain, /B выигрывает/);
+      const preview = await state();
+      assert.equal(preview.cursorM, before.cursorM);
+      assert.deepEqual(preview.range, before.range);
+      assert.deepEqual(preview.nativeCamera, before.nativeCamera);
+      await shot("time-heatmap");
+      await heat.locator(".heat-compare").click();
+      const chosen = await state();
+      assert.equal(chosen.cursorM, chosen.range[1]);
+      assert.equal(chosen.playback.playing, false);
+      assert.equal(chosen.range[0], chosen.analysisStatus.bounds[0]);
+      assert.ok(chosen.range[1] - chosen.range[0] <= 50);
+      assert.equal(await slider.inputValue(), "0");
+      assert.equal(await page.locator(".section-result strong").innerText(), gain);
+      await assertCursor();
+      await mode("pitwall");
+      await slider.waitFor();
+      assert.equal(await value.innerText(), gain);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await heat.locator('[aria-label="Следующий отрезок"]').tap();
+      assert.equal(await slider.inputValue(), "1");
+      await heat.locator(".heat-resume").tap();
+      assert.equal(await slider.inputValue(), "0");
+      assert.ok(await heat.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
+        [...el.querySelectorAll("button")].every(b => b.getBoundingClientRect().height >= 44)));
+      await shot("time-heatmap-mobile");
+      await page.setViewportSize({ width: 1440, height: 900 });
+    },
+  );
+  await check(
+    "Heat gaps cannot be compared and missing coordinates leave a distance strip only",
+    async () => {
+      await fixture("losses-partial");
+      const heat = page.locator(".time-heat");
+      await heat.locator("summary").click();
+      const gap = heat.locator(".heat-bands .heat-gap").first();
+      await gap.waitFor();
+      const index = await gap.evaluate(el => [...el.parentElement.children].indexOf(el));
+      await heat.locator("input").evaluate((el, i) => {
+        el.value = String(i);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }, index);
+      assert.equal(await heat.locator(".heat-value strong").innerText(), "Недостаточно данных");
+      assert.ok(await heat.locator(".heat-compare").isDisabled());
+      assert.equal(await page.locator(`[data-heat-index="${index}"]`).count(), 0);
+      await fixture("losses-no-coordinates");
+      assert.equal(await heat.evaluate(el => el.open), false);
+      await heat.locator("summary").click();
+      await heat.locator("input").press("Home");
+      assert.match(await heat.locator(".heat-value strong").innerText(), /B теряет/);
+      assert.equal(await page.locator("#native-heat path").count(), 0);
+      await heat.locator(".heat-compare").click();
+      assert.equal(await page.locator(".native-events .show-section").count(), 0);
+      await assertCursor();
+    },
+  );
+  await check(
     "Pending/cancel/retry/failure; stale pair and source completions cannot publish",
     async () => {
       await fixture("delayed");

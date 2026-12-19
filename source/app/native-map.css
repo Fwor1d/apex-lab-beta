@@ -608,3 +608,133 @@
   outline: 2px solid var(--lime);
   outline-offset: -3px;
 }
+
+/* Local B−A change. Keep sampled trajectories and their markers above the colour. */
+#native-heat path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 11;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+#native-heat .heat-current {
+  stroke-width: 19;
+}
+.heat-active #native-paths,
+.heat-active #native-ranges,
+.heat-active #native-markers,
+.heat-active #native-event-point {
+  pointer-events: none;
+}
+.time-heat {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px solid #34434c;
+}
+.pitwall-review .time-heat {
+  border-top: 0;
+  border-bottom: 1px solid #34434c;
+}
+.time-heat summary {
+  min-height: 48px;
+}
+.heat-content {
+  font-size: 13px;
+  padding-bottom: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.heat-key, .heat-axis, .heat-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.heat-key, .heat-axis {
+  font-size: 12px;
+}
+.heat-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.heat-key span::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.heat-gain::before { background: #55e1b5; }
+.heat-even::before { background: #78858a; }
+.heat-loss::before { background: #ff8780; }
+.heat-key .heat-gap::before, .heat-bands .heat-gap {
+  background: repeating-linear-gradient(135deg, #121713 0 3px, #45514a 3px 5px);
+}
+.heat-track {
+  position: relative;
+  height: 44px;
+}
+.heat-bands {
+  position: absolute;
+  inset: 12px 4px;
+  display: flex;
+  border-radius: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.heat-bands i { flex: 1; }
+.heat-track input[type=range] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  height: 44px;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+}
+.heat-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 32px;
+  border-radius: 3px;
+  border: 2px solid #121713;
+  background: #fff;
+}
+.heat-track input::-moz-range-thumb {
+  width: 4px;
+  height: 28px;
+  border-radius: 3px;
+  border: 2px solid #121713;
+  background: #fff;
+}
+.heat-track .heat-unset { opacity: 0; }
+.heat-track .heat-unset:focus { opacity: 1; }
+.heat-picker {
+  margin-block: 10px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  line-height: 1.4;
+}
+.heat-content button {
+  padding: 6px 8px;
+  min-height: 44px;
+  font-size: 13px;
+}
+.heat-picker button { font-size: 18px; }
+.heat-value strong {
+  display: block;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.heat-actions button { flex: 1 0 auto; }
+.heat-compare { color: var(--lime); }
+.heat-content p {
+  margin: 8px 0 0;
+  line-height: 1.4;
+  font-size: 12px;
+}

@@ -17,7 +17,7 @@ export function nativeMapHTML(s, transport) {
     <div class="native-toolbar" aria-label="Камера"><button id="native-fit">Вписать</button><label class="field"><select id="native-follow" aria-label="Камера"><option value="fit">Весь круг</option><option value="a">Следовать за A</option><option value="b">Следовать за B</option><option value="manual">Свободная</option></select></label><div class="native-zoom"><button id="native-minus" aria-label="Отдалить карту">−</button><output id="native-zoom-value">1×</output><button id="native-plus" aria-label="Приблизить карту">+</button></div></div>
     ${ready ? "" : status}
     <div class="native-loading-actions">${spatial.phase === "pending" ? '<progress aria-label="Проверка координат"></progress><button id="native-cancel">Отменить карту</button>' : ["failed", "cancelled", "unavailable"].includes(spatial.phase) ? '<button id="native-retry">Повторить проверку</button>' : ""}</div>
-    <div class="native-stage" ${spatial.bounds ? "" : "hidden"}><svg id="native-scene" tabindex="0" role="img" aria-label="Локальные пути A и B. Стрелки: камера, плюс и минус: масштаб, Home: вписать." preserveAspectRatio="xMidYMid meet"><g id="native-paths"></g><g id="native-ranges"></g><g id="native-markers"></g><circle id="native-event-point" style="display:none" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/></svg></div>
+    <div class="native-stage" ${spatial.bounds ? "" : "hidden"}><svg id="native-scene" tabindex="0" role="img" aria-label="Локальные пути A и B. Стрелки: камера, плюс и минус: масштаб, Home: вписать." preserveAspectRatio="xMidYMid meet"><g id="native-heat" aria-hidden="true"></g><g id="native-paths"></g><g id="native-ranges"></g><g id="native-markers"></g><circle id="native-event-point" style="display:none" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/></svg></div>
     ${transport}
     ${sectionReviewHTML()}
     <div class="native-map-footer" ${spatial.bounds ? "" : "hidden"}><div><div class="native-legend"><span class="identity-a">A · базовый</span><span class="identity-b">B · разбираемый</span></div>${ready ? status : ""}<p id="native-position-status"></p><p id="native-follow-status"></p><p class="native-gesture-help">Протяжка — камера · щипок / колесо — масштаб</p></div><svg id="native-mini" tabindex="0" role="img" aria-label="Мини-карта общего кадра. Клик перемещает камеру; стрелки и Home управляют камерой." preserveAspectRatio="xMidYMid meet"></svg></div>
@@ -205,7 +205,7 @@ export function mountNativeMap(root, store) {
     fitSection(section);
     focusScene();
   }
-  const updateEvents = mountEventPanel(
+  const { update: updateEvents, selectHeat } = mountEventPanel(
     host, store, listen, state.spatialStatus.pairAvailable ? { focusEvent, showSection } : null,
   );
   function update() {
@@ -431,7 +431,9 @@ export function mountNativeMap(root, store) {
     { passive: false },
   );
   const pointers = new Map();
-  let gesture = null;
+  let gesture = null, heatTap = null;
+  const withinTap = (e) => heatTap && e.pointerId === heatTap.id &&
+    Math.hypot(e.clientX - heatTap.x, e.clientY - heatTap.y) <= 5;
   const resetGesture = () => {
     const ps = [...pointers.values()];
     gesture =
@@ -453,12 +455,17 @@ export function mountNativeMap(root, store) {
     if (!frame || e.button !== 0 || pointers.size >= 2) return;
     e.preventDefault();
     scene.focus({ preventScroll: true });
+    const index = e.target.dataset.heatIndex;
+    heatTap = pointers.size === 0 && index !== undefined
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY, index: Number(index) }
+      : null;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     scene.setPointerCapture(e.pointerId);
     resetGesture();
   });
   listen(scene, "pointermove", (e) => {
-    if (!pointers.has(e.pointerId) || !gesture) return;
+    if (!pointers.has(e.pointerId) || !gesture || withinTap(e)) return;
+    heatTap = null;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const ps = [...pointers.values()],
       center = {
@@ -489,7 +496,9 @@ export function mountNativeMap(root, store) {
     );
   });
   const end = (e) => {
-    pointers.delete(e.pointerId);
+    if (!pointers.delete(e.pointerId)) return;
+    if (e.type === "pointerup" && withinTap(e)) selectHeat(heatTap.index);
+    heatTap = null;
     if (scene.hasPointerCapture(e.pointerId))
       scene.releasePointerCapture(e.pointerId);
     resetGesture();

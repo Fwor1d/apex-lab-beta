@@ -1,3 +1,4 @@
+import { heatmapHTML, mountTimeHeatmap } from "./time-heatmap.js";
 import { lossReview } from "./data/measured-events.js";
 import { compareSection, RISE_POLICY } from "./data/section-comparison.js";
 
@@ -138,7 +139,8 @@ function lossNavigation(rank, count, lastRank) {
 }
 
 export function sectionReviewHTML() {
-  return `<details class="native-losses"><summary>Где потеряно время</summary><div class="loss-list"></div></details>
+  return `${heatmapHTML()}
+    <details class="native-losses"><summary>Где потеряно время</summary><div class="loss-list"></div></details>
     <details class="native-events"><summary>Сравнение участка · A/B</summary><div class="event-comparison"></div></details>`;
 }
 
@@ -153,7 +155,7 @@ export function mountPitWallReview(root, store) {
       signal: controller.signal,
     });
   const analysis = store.source.analysis;
-  const update = mountEventPanel(host, store, listen);
+  const { update } = mountEventPanel(host, store, listen);
   const unsubscribe = store.subscribe(() => {
     if (store.source.analysis === analysis && !controller.signal.aborted)
       update(0);
@@ -333,7 +335,7 @@ export function mountEventPanel(host, store, listen, map = null) {
     graphLink.focus({ preventScroll: true });
     graphLink.closest(".graph-section").scrollIntoView({ block: "start" });
   }
-  listen(graphLink, "click", () => {
+  function openRangeCard() {
     const [startM, endM] = state.range;
     const saved = review.selection;
     const same = saved?.startM === startM && saved?.endM === endM;
@@ -343,7 +345,9 @@ export function mountEventPanel(host, store, listen, map = null) {
     panel.open = true;
     draw();
     focusCard(panel);
-  });
+  }
+  listen(graphLink, "click", openRangeCard);
+  const heat = mountTimeHeatmap(host, store, listen, sectionTimeLabel, openRangeCard);
   function openLoss(episode, step) {
     if (!selectLoss(store, episode, ranked.indexOf(episode))) return;
     prepareChoices();
@@ -466,7 +470,8 @@ export function mountEventPanel(host, store, listen, map = null) {
     draw();
   } else if (choices) markCurrentLoss();
 
-  return (unit) => {
+  function update(unit) {
+    heat.update();
     const saved = review.selection;
     if (
       saved &&
@@ -487,5 +492,6 @@ export function mountEventPanel(host, store, listen, map = null) {
       return clear();
     marker.style.display = "";
     marker.setAttribute("r", 14 * unit);
-  };
+  }
+  return { update, selectHeat: heat.select };
 }
