@@ -157,6 +157,10 @@ async function fixture(variant = "normal", nativePoints = 201, view = "map") {
     },
     { variant, nativePoints, view },
   );
+  if (view === "overview") {
+    await page.locator(".overview-losses").waitFor();
+    return;
+  }
   if (view === "pitwall") {
     await page.locator(".pitwall-review").waitFor();
     return;
@@ -997,6 +1001,60 @@ try {
       assert.equal((await state()).range[0], 280);
       assert.equal((await state()).cursorM, (await state()).range[1]);
       await assertCursor();
+    },
+  );
+  await check(
+    "Overview opens the same loss in Pit Wall and the map fits it once without seeking again",
+    async () => {
+      await fixture("losses-partial", 201, "overview");
+      const overview = page.locator(".overview-losses");
+      assert.match(await overview.innerText(), /2 из 3/);
+      assert.equal(await overview.locator("button").count(), 2);
+      await overview.locator("button").first().press("Enter");
+      const card = page.locator(".pitwall-review .native-events");
+      await card.locator(".event-zone").waitFor({ state: "attached" });
+      assert.equal(await card.evaluate(el => el.open), true);
+      assert.equal(await card.locator(".section-result strong").innerText(), "B теряет 0,095 с");
+      assert.deepEqual((await state()).range, [530, 720]);
+      assert.equal((await state()).cursorM, 720);
+      assert.equal((await state()).spatialStatus.phase, "idle");
+      await command("seekDistance", [620]);
+      await mode("map");
+      await settled();
+      const focused = await state();
+      assert.equal(focused.cursorM, 620);
+      assert.equal(focused.nativeReview.fitPending, false);
+      assert.ok(focused.nativeCamera.zoom > 1);
+      assert.deepEqual(focused.nativeCamera.section, { startM: 530, endM: 720 });
+      await assertCursor();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => {
+        const scene = document.querySelector("#native-scene");
+        const bounds = scene.getBoundingClientRect();
+        const view = scene.viewBox.baseVal;
+        return Math.abs(view.width / view.height - bounds.width / bounds.height) < 1e-4 &&
+          [...document.querySelectorAll("[data-native-range]")].every(path => {
+            const b = path.getBBox();
+            return b.width > 0 && b.x >= view.x && b.y >= view.y &&
+              b.x + b.width <= view.x + view.width && b.y + b.height <= view.y + view.height;
+          });
+      });
+      await page.locator("#native-plus").click();
+      const manual = (await state()).nativeCamera;
+      assert.equal(manual.section, undefined);
+      await mode("pitwall");
+      await mode("map");
+      await settled();
+      assert.deepEqual((await state()).nativeCamera, manual);
+      assert.equal((await state()).cursorM, 620);
+      await mode("overview");
+      assert.equal(await overview.locator('[aria-current="true"]').count(), 1);
+      await shot("overview-losses-mobile");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await fixture("losses-none", 201, "overview");
+      assert.equal(await overview.locator("button").count(), 0);
+      assert.match(await overview.innerText(), /Недостаточно данных/);
+      assert.equal((await state()).nativeReview.selection, undefined);
     },
   );
   await check(

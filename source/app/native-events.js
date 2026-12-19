@@ -1,4 +1,4 @@
-import { measuredEvents, topLosses } from "./data/measured-events.js";
+import { lossReview } from "./data/measured-events.js";
 import { compareSection, RISE_POLICY } from "./data/section-comparison.js";
 
 const rows = [
@@ -37,10 +37,21 @@ function observation({ changeS, exitDifferenceMps }) {
   return `<div class="section-result" role="status"><span>Время на участке</span><strong>${time}</strong><p>${exit}</p></div>`;
 }
 
-function lossListHTML(episodes, losses, synthetic) {
+function lossListHTML({ episodes, losses, timed }, synthetic) {
+  const origin = synthetic ? "TEST · Синтетические данные" : "По измерениям";
+  const coverage = episodes.length
+    ? `<span class="loss-coverage">Участки с данными о времени · ${timed} из ${episodes.length}</span>`
+    : "";
   if (!losses.length) {
-    const hasTiming = episodes.some((e) => Number.isFinite(e.changeS));
-    return `<p>${hasTiming ? "На проверенных участках B не проигрывает A." : "Недостаточно данных для сравнения участков A/B."}</p>`;
+    const message = timed
+      ? "На проверенных участках B не проигрывает A."
+      : "Недостаточно данных для сравнения участков A/B.";
+    const hint = !episodes.length
+      ? "Нет однозначно сопоставленных участков. Выберите интервал на графике."
+      : !timed
+        ? "Для сравнения нужно непрерывное время A и B в общих границах."
+        : "";
+    return `<p>${message} ${hint}</p>${coverage}`;
   }
   const buttons = losses
     .map((episode) => {
@@ -55,8 +66,62 @@ function lossListHTML(episodes, losses, synthetic) {
     </button></li>`;
     })
     .join("");
-  return `<p>${synthetic ? "TEST · Синтетические данные" : "По измерениям"} · Потери B относительно A</p>
-    <ol>${buttons}</ol>`;
+  return `<p>${origin} · Потери B относительно A</p>
+    <ol>${buttons}</ol>${coverage}`;
+}
+
+// A ranked selection is the same command in Overview, Pit Wall and Map.
+// Camera fitting is deferred until both paths and a viewport are available.
+function selectLoss(store, episode, rank) {
+  const { startM, endM } = episode;
+  if (!store.seekDistance(endM)) return false;
+  const state = store.state;
+  const review = state.nativeReview;
+  state.playing = false;
+  review.cardOpen = true;
+  review.lastRank = rank;
+  review.selection = { startM, endM, ranked: true };
+  review.fitPending = true;
+  store.setAnalysisRange(startM, endM);
+  return true;
+}
+
+function focusCard(panel) {
+  panel.querySelector("summary").focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start" });
+}
+
+export function bindOverviewLosses(root, store, render) {
+  const list = root.querySelector(".overview-losses .loss-list");
+  if (!list) return;
+  const analysis = store.source.analysis;
+  const review = lossReview(analysis);
+  list.innerHTML = lossListHTML(
+    review,
+    store.source.descriptor.kind === "synthetic",
+  );
+  const saved = store.state.nativeReview.selection;
+  for (const button of list.querySelectorAll("[data-loss-index]")) {
+    const episode = review.episodes[Number(button.dataset.lossIndex)];
+    if (
+      saved?.ranked &&
+      saved.startM === episode.startM &&
+      saved.endM === episode.endM
+    )
+      button.setAttribute("aria-current", "true");
+    button.setAttribute(
+      "aria-label",
+      button.textContent.trim().replace(/\s+/g, " ") + " · Открыть в Pit Wall",
+    );
+    button.onclick = () => {
+      if (store.source.analysis !== analysis) return;
+      if (!selectLoss(store, episode, review.losses.indexOf(episode))) return;
+      store.state.nativeReview.listOpen = true;
+      store.state.mode = "pitwall";
+      render();
+      focusCard(root.querySelector(".pitwall-review .native-events"));
+    };
+  }
 }
 
 function lossNavigation(rank, count, lastRank) {
@@ -115,7 +180,7 @@ export function mountEventPanel(host, store, listen, map = null) {
   const losses = host.querySelector(".native-losses");
   const list = losses.querySelector(".loss-list");
   let episodes, ranked;
-  const getEpisodes = () => (episodes ??= measuredEvents(analysis));
+  const getEpisodes = () => (episodes ??= lossReview(analysis).episodes);
   const marker = map && host.querySelector("#native-event-point");
   let choices,
     reviewing = false,
@@ -229,18 +294,16 @@ export function mountEventPanel(host, store, listen, map = null) {
   }
   function prepareList() {
     if (list.childElementCount) return;
-    ranked = topLosses(getEpisodes());
-    list.innerHTML = lossListHTML(episodes, ranked, synthetic);
+    const result = lossReview(analysis);
+    episodes = result.episodes;
+    ranked = result.losses;
+    list.innerHTML = lossListHTML(result, synthetic);
     if (choices) markCurrentLoss();
   }
   listen(losses, "toggle", () => {
     review.listOpen = losses.open;
     if (losses.open) prepareList();
   });
-  function focusCard() {
-    panel.querySelector("summary").focus({ preventScroll: true });
-    panel.scrollIntoView({ block: "start" });
-  }
   listen(workspace.querySelector("[data-open-losses]"), "click", () => {
     prepareList();
     review.listOpen = true;
@@ -279,20 +342,17 @@ export function mountEventPanel(host, store, listen, map = null) {
     review.cardOpen = true;
     panel.open = true;
     draw();
-    focusCard();
+    focusCard(panel);
   });
   function openLoss(episode, step) {
+    if (!selectLoss(store, episode, ranked.indexOf(episode))) return;
     prepareChoices();
     index = choices.indexOf(episode);
     reviewing = true;
-    review.lastRank = ranked.indexOf(episode);
     clear();
-    review.cardOpen = true;
     panel.open = true;
     draw();
-    if (map) map.showSection(section, { focusMap: false });
-    else chartRange(section.endM);
-    if (!step) return focusCard();
+    if (!step) return focusCard(panel);
     const target =
       body.querySelector(`[data-loss-step="${step}"]:enabled`) ??
       body.querySelector("[data-back-to-losses]");
@@ -335,6 +395,7 @@ export function mountEventPanel(host, store, listen, map = null) {
   listen(body, "change", (e) => {
     if (!e.target.matches(".event-zone")) return;
     reviewing = false;
+    review.fitPending = false;
     index = e.target.selectedIndex;
     clear();
     draw();

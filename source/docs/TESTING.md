@@ -173,3 +173,10 @@ Private приёмка открыла все шесть original записей 
 Все результаты и synthetic screenshots остаются в ignored `evidence/phase4/{chromium,webkit}`. Test browser profiles — `tmp/phase4-browser-*`. Полная authentic приёмка и исходный Python oracle **не запускались** в рамках Phase 4. Три opt-in private assertions остаются явно skipped в public npm test. Исторические Phase 3 числа не выдаются за новые.
 
 Chromium CDP позволяет проверить настоящий browser touch event path для two-finger pinch/translation. WebKit автоматизация подтверждает tap/pointer/keyboard, но не доказывает физический iPhone pinch/VoiceOver. Desktop/headless проверки не закрывают аппаратные blockers. Таблица итоговых результатов — PHASE-4-TEST-MATRIX.md; отдельная локальная процедура — PHASE-4-LOCAL-ACCEPTANCE.md.
+
+## Phase 6 · Ранжирование потерь A/B
+
+- `tests/unit/top-losses.test.mjs` описывает ранжирование до округления, общую границу соседних окон, выбор при пересечении, отбрасывание неверных границ, разрывы времени и смену пары.
+- `scripts/trajectory-acceptance.mjs` содержит синтетические сценарии «Обзор» → Pit Wall → «Карта», включая отложенное получение координат, сохранение курсора и ручного зума. Отдельный сценарий открывает Pit Wall до запроса карты и использует запись без координат.
+- Проверки карточки и топа входят в `npm run test:trajectory:e2e`. Путь к материалам этого набора остался `evidence/phase4/` для совместимости с предыдущими сценариями.
+- Список сценариев описывает покрытие кода тестами. Статус последнего прогона и границы локальной приёмки приведены в [описании Phase 6](../PHASE-6-TOP-LOSSES.md).

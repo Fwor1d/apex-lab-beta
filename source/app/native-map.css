@@ -593,3 +593,18 @@
   color: var(--lime);
   font-weight: 600;
 }
+.overview-losses {
+  min-width: 0;
+  margin-bottom: 20px;
+}
+.loss-coverage {
+  display: block;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.loss-list button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -3px;
+}

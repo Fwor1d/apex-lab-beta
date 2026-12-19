@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { measuredEvents, topLosses } from "../../app/data/measured-events.js";
+import {
+  lossReview,
+  measuredEvents,
+  topLosses,
+} from "../../app/data/measured-events.js";
 import { compareSection } from "../../app/data/section-comparison.js";
 import { trajectoryFixture, duckFile } from "../fixtures/trajectory-source.mjs";
 
@@ -79,4 +83,32 @@ test("an internal time gap with valid endpoints excludes the full section, but r
 test("no matched braking episodes means no inferred sections", async (t) => {
   const { analysis } = await setup(t, "losses-none");
   assert.deepEqual(topLosses(measuredEvents(analysis)), []);
+});
+
+test("an invalid window cannot outrank a confirmed loss", () => {
+  const valid = windowAt(75, 110, 0.02);
+  assert.deepEqual(
+    topLosses([
+      windowAt(NaN, 110, 0.3),
+      windowAt(10, Infinity, 0.5),
+      windowAt(120, 110, 0.9),
+      windowAt(76, 76, 0.6),
+      valid,
+    ]),
+    [valid],
+  );
+});
+
+test("views share a review only within one analysis and count timed pairs before ranking", async (t) => {
+  const source = await setup(t, "losses-partial");
+  const original = lossReview(source.analysis);
+  assert.equal(lossReview(source.analysis), original);
+  assert.equal(original.episodes.length, 3);
+  assert.equal(original.timed, 2);
+  assert.equal(original.losses.length, 2);
+  await source.comparePair("2", "1");
+  const reversed = lossReview(source.analysis);
+  assert.notEqual(reversed, original);
+  assert.equal(reversed.timed, 2);
+  assert.deepEqual(reversed.losses, []);
 });

@@ -446,6 +446,7 @@ export function createAppStore(initialSource) {
       ) {
         review.selection = { startM: start, endM: end, ranked: false };
         review.pedalsOpen = false;
+        review.fitPending = false;
       }
       data.range = [start, end];
       notify();

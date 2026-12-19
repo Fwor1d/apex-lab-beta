@@ -138,7 +138,7 @@ export function mountNativeMap(root, store) {
   };
   const reset = () =>
     setCamera({ mode: "fit", follow: "b", zoom: 1, cx: null, cy: null });
-  const move = (cx, cy, zoom = frame?.zoom ?? 1) => {
+  const move = (cx, cy, zoom = frame?.zoom ?? 1, section = null) => {
     if ([cx, cy, zoom].every(Number.isFinite))
       setCamera({
         mode: "manual",
@@ -146,6 +146,7 @@ export function mountNativeMap(root, store) {
         cx,
         cy,
         zoom: Math.max(CAMERA_LIMITS.min, Math.min(CAMERA_LIMITS.max, zoom)),
+        ...(section ? { section } : {}),
       });
   };
   const zoom = (factor, px = 0.5, py = 0.5) => {
@@ -174,8 +175,7 @@ export function mountNativeMap(root, store) {
     move(point.x, -point.y, Math.max(frame?.zoom ?? 1, 3));
     focusScene();
   }
-  function showSection({ startM, endM }, { focusMap = true } = {}) {
-    if (!fresh()) return;
+  function fitSection({ startM, endM }) {
     // Include sampled exit markers even when their nearest timestamps put
     // them a little outside the interval highlighted by pathData.
     const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
@@ -194,12 +194,16 @@ export function mountNativeMap(root, store) {
         if (p.distanceM >= startM && p.distanceM <= endM) include(p);
     }
     const target = fitNativeBounds(box, size.width, size.height);
-    if (!store.seekDistance(endM)) return;
-    state.playing = false;
-    store.setAnalysisRange(startM, endM);
-    if (target && fit) move(target.cx, target.cy, fit.width / target.width);
+    if (target && fit) move(target.cx, target.cy, fit.width / target.width, { startM, endM });
     else reset();
-    if (focusMap) focusScene();
+  }
+  function showSection(section) {
+    if (!fresh() || !store.seekDistance(section.endM)) return;
+    state.playing = false;
+    state.nativeReview.fitPending = false;
+    store.setAnalysisRange(section.startM, section.endM);
+    fitSection(section);
+    focusScene();
   }
   const updateEvents = mountEventPanel(
     host, store, listen, state.spatialStatus.pairAvailable ? { focusEvent, showSection } : null,
@@ -217,7 +221,23 @@ export function mountNativeMap(root, store) {
       fit = null;
       if (state.nativeCamera) reset();
     }
+    const resizing = !fit;
     if (!fit) fit = fitNativeBounds(union(), size.width, size.height);
+    // Consume a selection once. Switching views again must preserve a manual
+    // camera and must never rewind a moving cursor to the end of the section.
+    const review = state.nativeReview;
+    if (fit && trajectory.summary.pairAvailable) {
+      if (review.fitPending) {
+        review.fitPending = false;
+        if (review.selection?.ranked) fitSection(review.selection);
+      } else if (resizing) {
+        // Only automatic section frames adapt on rotation. Manual pan, zoom
+        // and Follow all replace the camera without the section bounds.
+        const section = state.nativeCamera?.section;
+        if (section && section.startM === state.range[0] && section.endM === state.range[1])
+          fitSection(section);
+      }
+    }
     const camera = state.nativeCamera ?? { mode: "fit", follow: "b", zoom: 1 };
     const positions = Object.fromEntries(
       ["a", "b"].map((role) => [

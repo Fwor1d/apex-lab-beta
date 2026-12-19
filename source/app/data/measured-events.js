@@ -94,7 +94,14 @@ export function measuredEvents(analysis) {
 // Touching endpoints share no elapsed time. Never split or shorten a window.
 export function topLosses(episodes) {
   const ordered = episodes
-    .filter(({ changeS }) => Number.isFinite(changeS) && changeS > 0)
+    .filter(
+      ({ startM, endM, changeS }) =>
+        Number.isFinite(startM) &&
+        Number.isFinite(endM) &&
+        endM > startM &&
+        Number.isFinite(changeS) &&
+        changeS > 0,
+    )
     .sort(
       (x, y) => y.changeS - x.changeS || x.startM - y.startM || x.endM - y.endM,
     );
@@ -110,4 +117,19 @@ export function topLosses(episodes) {
     if (selected.length === 5) break;
   }
   return selected;
+}
+
+// A comparison is immutable and replaced on pair/source changes. Sharing its
+// small derived list avoids rescanning profile samples on every view switch.
+const reviews = new WeakMap();
+export function lossReview(analysis) {
+  let review = reviews.get(analysis);
+  if (!review) {
+    const episodes = measuredEvents(analysis);
+    const losses = topLosses(episodes);
+    const timed = episodes.filter((p) => Number.isFinite(p.changeS)).length;
+    review = { episodes, losses, timed };
+    reviews.set(analysis, review);
+  }
+  return review;
 }

@@ -23,6 +23,14 @@ for(const file of ['duckdb-eh.wasm','duckdb-mvp.wasm','duckdb-browser-eh.worker.
 await fs.cp(path.join(root,'engine/apps/browser-telemetry/licenses'),path.join(vendor,'licenses'),{recursive:true});
 await fs.copyFile(path.join(root,'node_modules/apache-arrow/LICENSE.txt'),path.join(vendor,'LICENSE-arrow.txt'));
 async function walk(dir){let files=[];for(const e of await fs.readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);files.push(...e.isDirectory()?await walk(p):[p]);}return files;}
-const assets={};for(const p of await walk(out)){const bytes=await fs.readFile(p);assets[path.relative(out,p)]={bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};}
-await fs.writeFile(path.join(out,'build-manifest.json'),JSON.stringify({schemaVersion:'1.0.0',phase:4,base,entry:'index.html',nativeImportConnected:true,realComparisonConnected:true,realPlaybackConnected:true,realSpatialConnected:true,authenticSpatialAccepted:false,offlinePrepared:false,assets},null,2));
-console.log(JSON.stringify({entry:'index.html',base,assets:Object.keys(assets).length,nativeImportConnected:true,bytes:Object.values(assets).reduce((a,v)=>a+v.bytes,0)}));
+const assets={};for(const p of await walk(out)){const bytes=await fs.readFile(p);assets[path.relative(out,p).split(path.sep).join('/')]={bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};}
+const appVersion = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).version;
+const manifest = {
+  schemaVersion: '1.0.0', appVersion, phase: 6, base, entry: 'index.html',
+  nativeImportConnected: true, realComparisonConnected: true,
+  realPlaybackConnected: true, realSpatialConnected: true,
+  sectionComparisonConnected: true, topLossesConnected: true,
+  authenticSpatialAccepted: false, offlinePrepared: false, assets,
+};
+await fs.writeFile(path.join(out,'build-manifest.json'),JSON.stringify(manifest,null,2));
+console.log(JSON.stringify({appVersion,phase:manifest.phase,entry:'index.html',base,assets:Object.keys(assets).length,nativeImportConnected:true,bytes:Object.values(assets).reduce((a,v)=>a+v.bytes,0)}));
