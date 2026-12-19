@@ -143,9 +143,11 @@
   margin-bottom: 8px;
 }
 .real-analysis .overview-table {
+  min-width: 0;
   table-layout: fixed;
 }
 .real-analysis .overview-table th {
+  overflow-wrap: anywhere;
   width: 66%;
 }
 .real-analysis .overview-table td {
