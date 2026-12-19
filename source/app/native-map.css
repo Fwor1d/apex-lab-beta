@@ -424,6 +424,7 @@
   scroll-margin-top: 68px;
 }
 .native-losses {
+  scroll-margin-top: 68px;
   grid-column: 1 / -1;
   border-top: 1px solid #34434c;
 }
@@ -552,12 +553,43 @@
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
-.graph-section button {
+.graph-section-links {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  width: min(100%, 280px);
+  gap: 6px;
+}
+.graph-section-links button {
+  min-width: 0;
   min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-inline: 6px;
   font-size: 14px;
 }
-@media (max-width: 500px) {
-  .graph-section button {
-    width: 100%;
-  }
+.pitwall-review {
+  min-width: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  padding-inline: 10px;
+}
+.pitwall-review .native-losses {
+  border-top: 0;
+}
+.pitwall-review .native-events {
+  border-bottom: 0;
+}
+.pitwall-review .event-zone,
+.pitwall-review .field {
+  min-width: 0;
+  max-width: 100%;
+}
+.pitwall-review .loss-list button {
+  column-gap: 6px;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+.event-comparison .show-charts:only-child {
+  color: var(--lime);
+  font-weight: 600;
 }

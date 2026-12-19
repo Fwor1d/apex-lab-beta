@@ -72,7 +72,36 @@ function lossNavigation(rank, count, lastRank) {
   </div>`;
 }
 
-export function mountEventPanel(host, store, listen, focusEvent, showSection) {
+export function sectionReviewHTML() {
+  return `<details class="native-losses"><summary>Где потеряно время</summary><div class="loss-list"></div></details>
+    <details class="native-events"><summary>Сравнение участка · A/B</summary><div class="event-comparison"></div></details>`;
+}
+
+// Pit Wall owns no camera or trajectory. Keep its listeners scoped to this view.
+export function mountPitWallReview(root, store) {
+  const host = root.querySelector(".pitwall-review");
+  if (!host) return null;
+  const controller = new AbortController();
+  const listen = (element, type, handler, options) =>
+    element?.addEventListener(type, handler, {
+      ...options,
+      signal: controller.signal,
+    });
+  const analysis = store.source.analysis;
+  const update = mountEventPanel(host, store, listen);
+  const unsubscribe = store.subscribe(() => {
+    if (store.source.analysis === analysis && !controller.signal.aborted)
+      update(0);
+  });
+  return {
+    destroy() {
+      controller.abort();
+      unsubscribe();
+    },
+  };
+}
+
+export function mountEventPanel(host, store, listen, map = null) {
   const panel = host.querySelector(".native-events");
   if (!panel) return null;
   const source = store.source,
@@ -81,14 +110,13 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
   const synthetic = source.descriptor.kind === "synthetic";
   const body = panel.querySelector(".event-comparison");
   const review = state.nativeReview;
-  const graphLink = host
-    .closest(".real-native-grid")
-    ?.querySelector("[data-compare-range]");
+  const workspace = host.closest(".real-analysis");
+  const graphLink = workspace.querySelector("[data-compare-range]");
   const losses = host.querySelector(".native-losses");
   const list = losses.querySelector(".loss-list");
   let episodes, ranked;
   const getEpisodes = () => (episodes ??= measuredEvents(analysis));
-  const marker = host.querySelector("#native-event-point");
+  const marker = map && host.querySelector("#native-event-point");
   let choices,
     reviewing = false,
     index = 0,
@@ -97,9 +125,11 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     section;
   const clear = () => {
     selected = null;
-    marker.style.display = "none";
+    if (marker) marker.style.display = "none";
   };
   function pointDistance(role, key) {
+    if (key === "exitM")
+      return section[role].exitMps === null ? null : section.endM;
     // A missing shared-window metric must not fall back to a lap-specific window.
     return Object.hasOwn(section[role], key)
       ? section[role][key]
@@ -132,6 +162,7 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
       };
     section = compareSection(analysis, pair.startM, pair.endM);
     const canShow =
+      map &&
       roles.some((role) => state.series[role]) &&
       roles.every(
         (role) =>
@@ -143,12 +174,13 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
       const d = pointDistance(role, key);
       if (!Number.isFinite(d))
         return `<td class="section-missing">${missing}</td>`;
-      const enabled =
-        state.series[role] &&
-        source.positionAt(state[role], d) &&
-        source.timeAt(state.b, d) !== null;
+      const enabled = state.series[role] && source.timeAt(state.b, d) !== null;
       const minimum = key === "minSpeedAtM";
-      const value = minimum ? speed(metrics.minSpeedMps) : distance(d);
+      const value = minimum
+        ? speed(metrics.minSpeedMps)
+        : key === "exitM"
+          ? speed(metrics.exitMps)
+          : distance(d);
       return `<td><button class="identity-${role}" data-point="${key}" data-role="${role}" aria-label="${label}, ${role.toUpperCase()}, ${value}${minimum ? ", " + distance(d) : ""}" ${enabled ? "" : "disabled"}>${value}${minimum ? `<small>${distance(d)}</small>` : ""}</button></td>`;
     }
     const row = ([key, label]) =>
@@ -162,13 +194,13 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
       <tbody>
         ${row(["minSpeedAtM", "Мин. скорость"])}
         ${row(["accelerationM", "Начало разгона"])}
-        <tr><th scope="row">На выходе<small>${distance(section.endM)}</small></th>${roles.map((role) => `<td class="identity-${role}">${section[role].exitMps === null ? missing : speed(section[role].exitMps)}</td>`).join("")}</tr>
+        <tr><th scope="row">На выходе<small>${distance(section.endM)}</small></th>${roles.map((role) => cell(role, "exitM", "Скорость на выходе")).join("")}</tr>
       </tbody></table>
       <div class="section-actions">
-        <button type="button" class="show-section" ${canShow ? "" : "disabled"}>Показать на карте</button>
-        ${graphLink ? '<button type="button" class="show-charts">К графикам</button>' : ""}
+        ${canShow ? '<button type="button" class="show-section">Показать на карте</button>' : ""}
+        <button type="button" class="show-charts">К графикам</button>
       </div>
-      <p>${canShow ? "При переходе на карту курсор встанет на выходе." : "Позиция на выходе недоступна. Участок можно открыть на графиках."}</p>
+      <p>${canShow ? "При переходе на карту курсор встанет на выходе." : "Выберите значение в таблице, чтобы перейти к нему на графике."}</p>
       ${pair.a ? `<details class="section-pedals" ${review.pedalsOpen ? "open" : ""}><summary>Точки торможения и газа</summary><table><thead><tr><th>Педали</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></details>` : ""}
       <p>Разгон определяем по росту скорости после минимума на ${speed(RISE_POLICY.gainMps)} и более за период от ${format(RISE_POLICY.durationS, 2)} с. Момент нажатия газа измеряется отдельно.</p>`;
   }
@@ -209,6 +241,35 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     panel.querySelector("summary").focus({ preventScroll: true });
     panel.scrollIntoView({ block: "start" });
   }
+  listen(workspace.querySelector("[data-open-losses]"), "click", () => {
+    prepareList();
+    review.listOpen = true;
+    losses.open = true;
+    losses.querySelector("summary").focus({ preventScroll: true });
+    losses.scrollIntoView({ block: "start" });
+  });
+  function chartRange(distanceM) {
+    const { startM, endM } = section;
+    state.playing = false;
+    store.setAnalysisRange(startM, endM);
+    if (Number.isFinite(distanceM)) store.seekDistance(distanceM);
+    else if (
+      state.cursorM === null ||
+      state.cursorM < startM ||
+      state.cursorM > endM
+    )
+      store.seekDistance(endM);
+  }
+  function focusCharts(channel) {
+    if (channel) {
+      graphLink.dispatchEvent(
+        new CustomEvent("focus-signal", { detail: channel }),
+      );
+      return;
+    }
+    graphLink.focus({ preventScroll: true });
+    graphLink.closest(".graph-section").scrollIntoView({ block: "start" });
+  }
   listen(graphLink, "click", () => {
     const [startM, endM] = state.range;
     const saved = review.selection;
@@ -229,7 +290,8 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     review.cardOpen = true;
     panel.open = true;
     draw();
-    showSection(section, { focusMap: false });
+    if (map) map.showSection(section, { focusMap: false });
+    else chartRange(section.endM);
     if (!step) return focusCard();
     const target =
       body.querySelector(`[data-loss-step="${step}"]:enabled`) ??
@@ -298,22 +360,13 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
       return;
     }
     if (e.target.closest(".show-charts")) {
-      const { startM, endM } = section;
-      state.playing = false;
-      store.setAnalysisRange(startM, endM);
-      if (
-        state.cursorM === null ||
-        state.cursorM < startM ||
-        state.cursorM > endM
-      )
-        store.seekDistance(endM);
-      graphLink.focus({ preventScroll: true });
-      graphLink.closest(".graph-section").scrollIntoView({ block: "start" });
+      chartRange();
+      focusCharts();
       return;
     }
-    if (e.target.closest(".show-section")) {
+    if (map && e.target.closest(".show-section")) {
       clear();
-      showSection(section);
+      map.showSection(section);
       return;
     }
     const button = e.target.closest("button[data-point]");
@@ -321,14 +374,26 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     const { role, point: key } = button.dataset;
     const d = pointDistance(role, key);
     if (!Number.isFinite(d)) return;
-    const p = source.positionAt(state[role], d);
-    if (!p || !state.series[role] || source.timeAt(state.b, d) === null) return;
+    if (!state.series[role] || source.timeAt(state.b, d) === null) return;
+    const p = map && source.positionAt(state[role], d);
+    if (!p) {
+      clear();
+      chartRange(d);
+      const channel =
+        key === "startM" || key === "endM"
+          ? "brake"
+          : key === "fullThrottleM" || key === "sustainedThrottleM"
+            ? "throttle"
+            : "speed";
+      focusCharts(channel);
+      return;
+    }
     state.playing = false;
     selected = { role, d };
     marker.setAttribute("class", "native-" + role);
     marker.setAttribute("cx", p.x);
     marker.setAttribute("cy", -p.y);
-    focusEvent(p, d);
+    map.focusEvent(p, d);
   });
   // Rebuild local choices from the active pair. Restoration must never seek,
   // change the range, move the camera, or steal focus from a chart control.

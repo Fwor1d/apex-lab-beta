@@ -83,6 +83,7 @@ export function trajectoryFixture({
           if (variant === "jump" && i === 40) point = { x: 99999, y: 99999 };
           if (
             variant === "missing" ||
+            variant === "losses-no-coordinates" ||
             (variant === "missing-a" && j === 0) ||
             (variant === "missing-b" && j === 1)
           )

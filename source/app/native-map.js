@@ -1,5 +1,5 @@
 // R5.2 native surface. No clock, coordinate interpolation, geographic registration or event detection.
-import { mountEventPanel } from "./native-events.js";
+import { mountEventPanel, sectionReviewHTML } from "./native-events.js";
 import { escapeHTML as esc } from "./sessions.js";
 import { spatialBounds } from "./data/native-spatial.js";
 import {
@@ -19,9 +19,7 @@ export function nativeMapHTML(s, transport) {
     <div class="native-loading-actions">${spatial.phase === "pending" ? '<progress aria-label="Проверка координат"></progress><button id="native-cancel">Отменить карту</button>' : ["failed", "cancelled", "unavailable"].includes(spatial.phase) ? '<button id="native-retry">Повторить проверку</button>' : ""}</div>
     <div class="native-stage" ${spatial.bounds ? "" : "hidden"}><svg id="native-scene" tabindex="0" role="img" aria-label="Локальные пути A и B. Стрелки: камера, плюс и минус: масштаб, Home: вписать." preserveAspectRatio="xMidYMid meet"><g id="native-paths"></g><g id="native-ranges"></g><g id="native-markers"></g><circle id="native-event-point" style="display:none" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/></svg></div>
     ${transport}
-    ${spatial.pairAvailable ? `
-      <details class="native-losses"><summary>Где потеряно время</summary><div class="loss-list"></div></details>
-      <details class="native-events"><summary>Сравнение участка · A/B</summary><div class="event-comparison"></div></details>` : ""}
+    ${sectionReviewHTML()}
     <div class="native-map-footer" ${spatial.bounds ? "" : "hidden"}><div><div class="native-legend"><span class="identity-a">A · базовый</span><span class="identity-b">B · разбираемый</span></div>${ready ? status : ""}<p id="native-position-status"></p><p id="native-follow-status"></p><p class="native-gesture-help">Протяжка — камера · щипок / колесо — масштаб</p></div><svg id="native-mini" tabindex="0" role="img" aria-label="Мини-карта общего кадра. Клик перемещает камеру; стрелки и Home управляют камерой." preserveAspectRatio="xMidYMid meet"></svg></div>
     <details class="native-provenance"><summary>Источник и ограничения карты</summary><p>Исходные отсчёты координат 10 Гц, без сглаживания и замыкания. Позиция — ближайший записанный отсчёт в пределах 0,051 с; пропуски и границы не экстраполируются. A и B сопоставлены по общей Lap Dist.</p><p>Единицы кадра: candidate-metre. Физический масштаб и географическая привязка независимо не подтверждены. Нейтральные маркеры не показывают физический yaw. Это не официальные границы или ширина трассы.</p><p>Начало торможения — пересечение 10%, отпускание — первое значение ниже 5%. Выход ограничен 150 м после отпускания или следующим торможением. Минимум скорости среди отсчётов не определяет апекс. Подача газа — от 20% в течение 0,30 с на выходе. Полный газ — переход к 100%. Данные педали не подтверждают фактическое ускорение. Сравниваются однозначные пары с разницей начала до 80 м.</p></details>
   </section>`;
@@ -203,10 +201,13 @@ export function mountNativeMap(root, store) {
     else reset();
     if (focusMap) focusScene();
   }
-  const updateEvents = mountEventPanel(host, store, listen, focusEvent, showSection);
+  const updateEvents = mountEventPanel(
+    host, store, listen, state.spatialStatus.pairAvailable ? { focusEvent, showSection } : null,
+  );
   function update() {
     if (!fresh()) return;
     if (!trajectory?.summary.bounds) {
+      updateEvents?.(0);
       disableCamera();
       return;
     }

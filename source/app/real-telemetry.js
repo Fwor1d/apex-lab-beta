@@ -1,6 +1,6 @@
 // R5.2 presentation for a measured source. No SQL, alignment, clock, or demo fallback.
 import { sectionTimeChange } from "./data/section-comparison.js";
-import { sectionTimeLabel } from "./native-events.js";
+import { sectionReviewHTML, sectionTimeLabel } from "./native-events.js";
 import { nativeMapHTML } from "./native-map.js";
 import { escapeHTML as esc } from "./sessions.js";
 import { displaySegments } from "./data/measured-analysis.js";
@@ -81,13 +81,13 @@ function qualityHTML(a) {
     )}</dl><p>Локальные записанные траектории проверяются независимо во вкладке «Карта». Географическая привязка, yaw, официальные сектора и причины потери времени здесь не установлены.</p><a href="#sessions">Исходная сессия и проверки качества</a></section>`;
 }
 function chartsHTML(s) {
-  const sectionLink =
-    s.mode === "map" && s.spatialStatus.pairAvailable
-      ? `<div class="graph-section">
-        <div><span>Время на участке · B − A</span><strong id="graph-section-time"></strong></div>
-        <button type="button" data-compare-range>К карточке участка</button>
-      </div>`
-      : "";
+  const sectionLink = `<div class="graph-section">
+    <div><span>Время на участке · B − A</span><strong id="graph-section-time"></strong></div>
+    <div class="graph-section-links">
+      <button type="button" data-open-losses>К потерям</button>
+      <button type="button" data-compare-range>К карточке участка</button>
+    </div>
+  </div>`;
   return `<section class="trace-dock real-trace-dock"><div class="traces"><div class="section-head"><h2>Pit Wall · сигналы по дистанции</h2><button data-real-range="full">Весь диапазон</button></div><div class="signal-controls"><label class="field"><span>Основной канал</span><select id="real-channel">${Object.entries(
     REAL_CHANNELS,
   )
@@ -144,7 +144,7 @@ export function realTelemetryHTML(s, source) {
     `<p class="real-analysis-status" role="status">${esc(a.message)}${a.plateau ? " Плато дистанции запрещает Δ, остальные валидные сигналы доступны." : ""}</p>` +
     (s.mode === "overview"
       ? `<section class="analysis-overview">${times}${comparisonHTML()}<div class="overview-grid"><div>${timingHTML(a)}<h2 class="real-hud-title">Сигналы у курсора</h2>${hudHTML()}<button data-mode="pitwall">Открыть Pit Wall</button></div>${qualityHTML(a)}</div><div class="overview-playback">${playback(s)}</div></section>`
-      : `${comparisonHTML()}<div class="real-pitwall-grid">${chartsHTML(s)}<aside class="real-pitwall-context">${hudHTML()}${timingHTML(a)}<details><summary>Качество и контекст</summary>${qualityHTML(a)}</details></aside><section class="analysis-dock real-analysis-dock" aria-label="Общий курсор и воспроизведение">${playback(s)}</section></div>`) +
+      : `${comparisonHTML()}<div class="real-pitwall-grid">${chartsHTML(s)}<aside class="real-pitwall-context"><section class="pitwall-review" aria-label="Участки A/B">${sectionReviewHTML()}</section>${hudHTML()}${timingHTML(a)}<details><summary>Качество и контекст</summary>${qualityHTML(a)}</details></aside><section class="analysis-dock real-analysis-dock" aria-label="Общий курсор и воспроизведение">${playback(s)}</section></div>`) +
     `<p class="notice">Рабочий фильтр не подтверждает спортивную валидность LMU. Каналы остаются в памяти вкладки; отсутствующие значения не заменяются нулём.</p></div>`
   );
 }
@@ -175,7 +175,7 @@ export function updateRealCursor(root, store) {
     "real-interval-label",
     `${f(s.range[0], 1)}–${f(s.range[1], 1)} м`,
   );
-  setText(root, "real-interval-delta", signed(a.intervalDelta(...s.range)));
+
   for (const [k, [, unit, key, factor]] of Object.entries(REAL_CHANNELS)) {
     const av = va?.[key],
       bv = vb?.[key],
@@ -233,12 +233,11 @@ export function drawRealCharts(root, store) {
   const s = store.state,
     a = store.source.analysis;
   if (!a) return;
-  if (root.querySelector("#graph-section-time"))
-    setText(
-      root,
-      "graph-section-time",
-      sectionTimeLabel(sectionTimeChange(a, ...s.range)),
-    );
+  // Both timing readouts use the same continuous A/B window as the card.
+  // Recompute on range changes, not on every cursor tick.
+  const change = sectionTimeChange(a, ...s.range);
+  setText(root, "real-interval-delta", signed(change));
+  setText(root, "graph-section-time", sectionTimeLabel(change));
   for (const [index, edge] of ["start", "end"].entries()) {
     const field = root.querySelector("#real-range-" + edge);
     if (field && field !== document.activeElement) field.value = s.range[index];
@@ -349,6 +348,21 @@ export function bindRealTelemetry(root, store, render) {
     };
   const rate = root.querySelector("#rate");
   if (rate) rate.onchange = () => (s.rate = Number(rate.value));
+  root
+    .querySelector("[data-compare-range]")
+    ?.addEventListener("focus-signal", (event) => {
+      const key = event.detail;
+      if (!["speed", "brake", "throttle"].includes(key)) return;
+      // An explicit jump to a hidden signal reveals just that channel, preserving
+      // the primary channel and the order of all other plots.
+      if (!s.signals.includes(key)) {
+        s.signals = [...s.signals, key];
+        render();
+      }
+      const plot = root.querySelector("#plot-" + key);
+      plot?.focus({ preventScroll: true });
+      plot?.closest(".chart")?.scrollIntoView({ block: "center" });
+    });
   const channel = root.querySelector("#real-channel");
   if (channel)
     channel.onchange = () => {

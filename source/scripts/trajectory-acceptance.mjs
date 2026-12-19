@@ -115,9 +115,9 @@ async function settled() {
   assert.ok(terminal.includes(current.spatialStatus.phase));
   assert.notEqual(current.analysisStatus.phase, "pending");
 }
-async function fixture(variant = "normal", nativePoints = 201) {
+async function fixture(variant = "normal", nativePoints = 201, view = "map") {
   await page.evaluate(
-    async ({ variant, nativePoints }) => {
+    async ({ variant, nativePoints, view }) => {
       const { appStore } = await import("./core/context.js"),
         { trajectoryFixture, duckFile } =
           await import("./__test/trajectory-source.mjs");
@@ -153,10 +153,14 @@ async function fixture(variant = "normal", nativePoints = 201) {
       });
       window.__fixture = f;
       location.hash = "telemetry";
-      appStore.state.mode = "map";
+      appStore.state.mode = view;
     },
-    { variant, nativePoints },
+    { variant, nativePoints, view },
   );
+  if (view === "pitwall") {
+    await page.locator(".pitwall-review").waitFor();
+    return;
+  }
   await page.waitForSelector("#native-map-host");
   if (variant === "delayed")
     await page.waitForFunction(() => !!window.__releaseNative);
@@ -944,6 +948,55 @@ try {
       assert.equal(await list.evaluate((el) => el.open), false);
       assert.equal(await card.evaluate((el) => el.open), false);
       assert.equal((await state()).nativeReview.lastRank, undefined);
+    },
+  );
+  await check(
+    "Pit Wall ranks measured sections without loading coordinates and can focus hidden signals",
+    async () => {
+      await fixture("losses-no-coordinates", 201, "pitwall");
+      const list = page.locator(".native-losses");
+      const card = page.locator(".native-events");
+      const rows = list.locator("[data-loss-index]");
+      await page.locator("[data-open-losses]").click();
+      await rows.first().waitFor();
+      assert.equal(await rows.count(), 5);
+      await rows.last().click();
+      await checkSectionSelector(card);
+      assert.deepEqual((await state()).range, [530, 720]);
+      assert.equal((await state()).cursorM, 720);
+      assert.equal(await card.locator(".show-section").count(), 0);
+      assert.equal(await page.locator("#graph-section-time").innerText(), "B теряет 0,095 с");
+      assert.equal(await page.locator("#real-interval-delta").innerText(), "+0,095 с");
+      await page.locator('[data-popover="real-channels"]').click();
+      await page.locator('[data-real-signal="brake"]').uncheck();
+      assert.equal(await page.locator("#plot-brake").count(), 0);
+      await card.locator(".section-pedals summary").click();
+      await card.locator('[data-point="startM"][data-role="a"]').click();
+      assert.equal((await state()).cursorM, 530);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "plot-brake");
+      assert.equal(await page.locator("#plot-brake").count(), 1);
+      await assertCursor();
+      await card.locator('[data-point="exitM"][data-role="b"]').click();
+      assert.equal((await state()).cursorM, 720);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "plot-speed");
+      assert.equal(await page.evaluate(() => window.__fixture.client.calls.some(
+        call => call.action === "native-trajectory"
+      )), false);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.locator("[data-compare-range]").click();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await shot("pitwall-section-mobile");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await mode("map");
+      await settled();
+      assert.equal((await state()).spatialStatus.phase, "unavailable");
+      assert.equal(await page.locator("[data-native-path], #track-workspace").count(), 0);
+      assert.equal(await card.locator(".show-section").count(), 0);
+      assert.equal(await rows.count(), 5);
+      await rows.first().click();
+      assert.equal((await state()).range[0], 280);
+      assert.equal((await state()).cursorM, (await state()).range[1]);
+      await assertCursor();
     },
   );
   await check(
