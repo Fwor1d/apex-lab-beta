@@ -439,8 +439,10 @@ export function createAppStore(initialSource) {
       end = Math.min(bounds[1], end);
       if (end <= start) return false;
       const review = data.nativeReview;
+      const changed = start !== data.range[0] || end !== data.range[1];
+      if (changed) delete review.deltaPart;
       if (
-        (start !== data.range[0] || end !== data.range[1]) &&
+        changed &&
         (review.cardOpen || review.selection) &&
         (review.selection?.startM !== start || review.selection?.endM !== end)
       ) {

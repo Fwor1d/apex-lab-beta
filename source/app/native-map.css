@@ -738,3 +738,126 @@
   line-height: 1.4;
   font-size: 12px;
 }
+
+/* Paired measurements share a distance axis. Symbols occupy separate tracks
+   so the minimum and speed rise can coincide without hiding one another. */
+.native-events .field,
+.native-events .event-zone {
+  min-width: 0;
+  max-width: 100%;
+}
+.corner-timeline {
+  margin: 12px 0 6px;
+  padding: 10px 12px;
+  border: 1px solid #34434c;
+  border-radius: 8px;
+  background: #10161b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.corner-axis, .corner-key {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--muted);
+}
+.corner-axis, .corner-lanes {
+  margin-inline: 20px 4px;
+}
+.corner-lanes {
+  position: relative;
+  margin-block: 4px;
+}
+.corner-lane, .corner-lane > div {
+  position: relative;
+  height: 32px;
+}
+.corner-lane b {
+  position: absolute;
+  left: -20px;
+  line-height: 32px;
+}
+.corner-lane > div {
+  background: linear-gradient(#43525b, #43525b) left center / 100% 1px no-repeat;
+}
+.corner-lanes i {
+  position: absolute;
+  pointer-events: none;
+  background: currentColor;
+}
+.corner-brake {
+  top: 13px;
+  height: 6px;
+  border-radius: 1px;
+}
+.corner-minimum {
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%) rotate(45deg);
+}
+.corner-rise {
+  top: 21px;
+  width: 10px;
+  height: 8px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform: translateX(-50%);
+}
+.corner-cursor {
+  inset-block: 0;
+  width: 1px;
+  color: white;
+  box-shadow: 0 0 0 1px #10161b66;
+}
+.event-comparison .corner-note {
+  margin-block: 6px;
+  line-height: 1.4;
+  font-size: 12px;
+}
+.event-comparison .corner-diff {
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.event-comparison [data-enclosing-episode] {
+  margin-block: 8px;
+  padding-inline: 8px;
+  font-size: 13px;
+  color: var(--lime);
+}
+.corner-parts {
+  padding-top: 12px;
+  border-bottom: 1px solid #34434c;
+}
+.corner-parts h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.event-comparison .corner-parts p {
+  margin: 8px 0;
+  line-height: 1.4;
+}
+.event-comparison [data-corner-part] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  text-align: left;
+  padding: 9px;
+  gap: 3px 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.corner-parts small {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+.corner-gain { color: #55e1b5; }
+.corner-loss { color: #ff8780; }
+.event-comparison [data-corner-part][aria-current="true"] {
+  border-color: var(--lime);
+  background: #27322a;
+}

@@ -1129,6 +1129,59 @@ try {
     },
   );
   await check(
+    "Measured corner review shows shared splits, focuses delta and restores the whole episode",
+    async () => {
+      await fixture("section", 201, "pitwall");
+      const card = page.locator(".native-events");
+      await card.locator(":scope > summary").click();
+      await checkSectionSelector(card);
+      assert.equal(await card.locator(".corner-brake").count(), 2);
+      assert.equal(await card.locator(".corner-minimum").count(), 2);
+      assert.equal(await card.locator(".corner-rise").count(), 2);
+      assert.match(await card.locator('[data-role="b"][data-point="accelerationM"] .corner-diff').innerText(), /Δ \+/);
+      const splits = card.locator("[data-corner-part]");
+      assert.ok(await splits.count() >= 2);
+      await page.locator('[data-popover="real-channels"]').click();
+      await page.locator('[data-real-signal="delta"]').uncheck();
+      assert.equal(await page.locator("#plot-delta").count(), 0);
+      await splits.first().click();
+      const first = await state();
+      const { selection, deltaPart } = first.nativeReview;
+      assert.deepEqual(first.range, [selection.startM, selection.endM]);
+      assert.equal(first.cursorM, deltaPart.endM);
+      assert.equal(deltaPart.startM, selection.startM);
+      assert.equal(await page.evaluate(() => document.activeElement.id), "plot-delta");
+      const highlight = page.locator("#plot-delta [data-corner-highlight]");
+      assert.ok(Number(await highlight.getAttribute("width")) > 0);
+      await assertCursor();
+      await splits.last().click();
+      assert.equal((await state()).cursorM, selection.endM);
+      assert.ok((await state()).nativeReview.deltaPart.startM > selection.startM);
+      await shot("corner-time-splits");
+      await command("setAnalysisRange", [110, 175]);
+      await page.locator("[data-compare-range]").click();
+      assert.equal(await highlight.count(), 0);
+      assert.equal(await card.locator(".corner-timeline").count(), 0);
+      await card.locator("[data-enclosing-episode]").click();
+      assert.deepEqual((await state()).range, first.range);
+      assert.equal((await state()).cursorM, selection.endM);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await card.locator(".section-pedals summary").tap();
+      assert.ok(await card.evaluate(el =>
+        el.scrollWidth <= el.clientWidth + 1 &&
+        [...el.querySelectorAll("button")].every(b =>
+          b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)));
+      await shot("corner-detail-mobile");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await fixture("section-gap");
+      await card.locator(":scope > summary").click();
+      await checkSectionSelector(card);
+      assert.equal(await card.locator(".identity-a .corner-rise").count(), 0);
+      assert.equal(await card.locator(".identity-b .corner-rise").count(), 1);
+      assert.doesNotMatch(await card.locator(".corner-parts").innerText(), /начало разгона/);
+    },
+  );
+  await check(
     "Pending/cancel/retry/failure; stale pair and source completions cannot publish",
     async () => {
       await fixture("delayed");

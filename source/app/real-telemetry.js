@@ -278,6 +278,12 @@ export function drawRealCharts(root, store) {
         50 + ((d - s.range[0]) / (s.range[1] - s.range[0])) * (w - 64),
       y = (v) => 132 - ((v * factor - lo) / (hi - lo)) * 110;
     let html = `<defs><clipPath id="real-clip-${k}"><rect x="50" y="16" width="${w - 64}" height="120"/></clipPath></defs><path class="axis" d="M50 18v114h${w - 64}M50 77h${w - 64}"/><text x="1" y="24">${f(hi, k === "delta" ? 2 : 0)}</text><text x="1" y="132">${f(lo, k === "delta" ? 2 : 0)}</text><text x="50" y="157">${f(s.range[0], 0)} м</text><text x="${w - 14}" y="157" text-anchor="end">${f(s.range[1], 0)} м</text>`;
+    const part = k === "delta" && s.series.b && s.nativeReview.deltaPart;
+    if (part) {
+      const colour = Math.abs(part.changeS) < 0.0005 ? "#a3afa5"
+        : part.changeS > 0 ? "#ff8780" : "#55e1b5";
+      html += `<rect data-corner-highlight x="${x(part.startM)}" width="${x(part.endM) - x(part.startM)}" y="16" height="116" fill="${colour}" fill-opacity="0.16" stroke="${colour}" stroke-opacity="0.72" pointer-events="none"/>`;
+    }
     for (const { role, runs } of lines) {
       const path = runs
         .map(
@@ -298,7 +304,7 @@ export function drawRealCharts(root, store) {
     plot.innerHTML = html;
     plot.setAttribute(
       "aria-label",
-      `${label}, ${unit}. ${values.length ? "Валидные серии; пропуски разорваны." : "Нет видимых данных."} Стрелки меняют курсор.`,
+      `${label}, ${unit}. ${values.length ? "Валидные серии; пропуски разорваны." : "Нет видимых данных."} ${part ? `Выделено ${f(part.startM, 1)}–${f(part.endM, 1)} м. ${sectionTimeLabel(part.changeS)}. ` : ""}Стрелки меняют курсор.`,
     );
   }
   updateRealCursor(root, store);
@@ -361,12 +367,15 @@ export function bindRealTelemetry(root, store, render) {
     .querySelector("[data-compare-range]")
     ?.addEventListener("focus-signal", (event) => {
       const key = event.detail;
-      if (!["speed", "brake", "throttle"].includes(key)) return;
+      if (!["speed", "brake", "throttle", "delta"].includes(key)) return;
       // An explicit jump to a hidden signal reveals just that channel, preserving
       // the primary channel and the order of all other plots.
       if (!s.signals.includes(key)) {
         s.signals = [...s.signals, key];
         render();
+      } else if (key === "delta") {
+        // Selecting another split keeps the same chart bounds.
+        drawRealCharts(root, store);
       }
       const plot = root.querySelector("#plot-" + key);
       plot?.focus({ preventScroll: true });

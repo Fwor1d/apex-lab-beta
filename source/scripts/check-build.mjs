@@ -1,11 +1,12 @@
 import fs from 'node:fs/promises';import path from 'node:path';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 const root=path.resolve(import.meta.dirname,'..'),dist=path.join(root,'dist'),m=JSON.parse(await fs.readFile(path.join(dist,'build-manifest.json')));
-assert.equal(m.entry,'index.html');assert.equal(m.phase,7);
+assert.equal(m.entry,'index.html');assert.equal(m.phase,8);
 assert.equal(m.appVersion, JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).version);
 assert.equal(m.sectionComparisonConnected, true);
 assert.equal(m.topLossesConnected, true);
 assert.equal(m.timeHeatmapConnected, true);
-for (const file of ['data/measured-events.js', 'data/section-comparison.js', 'native-events.js', 'data/time-heatmap.js', 'time-heatmap.js']) {
+assert.equal(m.cornerReviewConnected, true);
+for (const file of ['data/measured-events.js', 'data/section-comparison.js', 'native-events.js', 'data/time-heatmap.js', 'time-heatmap.js', 'data/corner-review.js', 'corner-review.js']) {
   assert.ok(m.assets[file], 'Missing section review asset: ' + file);
 }
 assert.equal(m.nativeImportConnected,true);assert.equal(m.realComparisonConnected,true);assert.equal(m.realPlaybackConnected,true);assert.equal(m.realSpatialConnected,true);assert.equal(m.offlinePrepared,false);assert.equal(m.authenticSpatialAccepted,false);assert.equal(Object.keys(m.assets).filter(p=>p.endsWith('.html')).length,1);

@@ -1,3 +1,5 @@
+import { cornerReview, enclosingEpisode } from "./data/corner-review.js";
+import { cornerDifference, cornerTimeline, cornerParts } from "./corner-review.js";
 import { heatmapHTML, mountTimeHeatmap } from "./time-heatmap.js";
 import { lossReview } from "./data/measured-events.js";
 import { compareSection, RISE_POLICY } from "./data/section-comparison.js";
@@ -189,6 +191,10 @@ export function mountEventPanel(host, store, listen, map = null) {
     index = 0,
     selected = null,
     visibility,
+    corner,
+    parentEpisode,
+    timelineCursor,
+    activePart,
     section;
   const clear = () => {
     selected = null;
@@ -228,6 +234,9 @@ export function mountEventPanel(host, store, listen, map = null) {
         ranked: reviewing,
       };
     section = compareSection(analysis, pair.startM, pair.endM);
+    corner = cornerReview(analysis, pair, section);
+    parentEpisode = !corner && enclosingEpisode(getEpisodes(), pair.startM, pair.endM);
+    const parentAvailable = parentEpisode && source.timeAt(state.b, parentEpisode.endM) !== null;
     const canShow =
       map &&
       roles.some((role) => state.series[role]) &&
@@ -248,15 +257,19 @@ export function mountEventPanel(host, store, listen, map = null) {
         : key === "exitM"
           ? speed(metrics.exitMps)
           : distance(d);
-      return `<td><button class="identity-${role}" data-point="${key}" data-role="${role}" aria-label="${label}, ${role.toUpperCase()}, ${value}${minimum ? ", " + distance(d) : ""}" ${enabled ? "" : "disabled"}>${value}${minimum ? `<small>${distance(d)}</small>` : ""}</button></td>`;
+      const diff = role === "b" ? cornerDifference(corner, key) : "";
+      return `<td><button class="identity-${role}" data-point="${key}" data-role="${role}" aria-label="${label}, ${role.toUpperCase()}, ${value}${minimum ? ", " + distance(d) : ""}${diff ? ", B минус A " + diff : ""}" ${enabled ? "" : "disabled"}>${value}${minimum ? `<small>${distance(d)}</small>` : ""}${diff ? `<small class="corner-diff">Δ ${diff}</small>` : ""}</button></td>`;
     }
     const row = ([key, label]) =>
       `<tr><th scope="row">${label}</th>${roles.map((role) => cell(role, key, label)).join("")}</tr>`;
     body.innerHTML = `
       ${lossNavigation(currentRank(), ranked?.length ?? 0, review.lastRank)}
       <label class="field"><span>${synthetic ? "TEST · синтетические данные" : "REAL · по измерениям"} · Участок</span>
-      <select class="event-zone">${choices.map((p, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${p.a ? "" : "График · "}${distance(p.startM)} – ${distance(p.endM)}</option>`).join("")}</select></label>
+      <select class="event-zone">${choices.map((p, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${p.a ? "" : "График · "}${distance(p.startM)} – ${distance(p.endM)}${p.a ? " · " + sectionTimeLabel(p.changeS) : ""}</option>`).join("")}</select></label>
       ${observation(section)}
+      ${corner ? cornerTimeline(pair, section) : ""}
+      ${corner ? '<p class="corner-note">Δ в столбце B показывает разницу с A. Плюс в метрах означает, что событие у B произошло дальше по трассе.</p>' : ""}
+      ${parentAvailable ? `<button type="button" data-enclosing-episode>Разобрать весь участок · ${distance(parentEpisode.startM)} – ${distance(parentEpisode.endM)}</button>` : ""}
       <table><thead><tr><th>Показатель</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead>
       <tbody>
         ${row(["minSpeedAtM", "Мин. скорость"])}
@@ -269,7 +282,26 @@ export function mountEventPanel(host, store, listen, map = null) {
       </div>
       <p>${canShow ? "При переходе на карту курсор встанет на выходе." : "Выберите значение в таблице, чтобы перейти к нему на графике."}</p>
       ${pair.a ? `<details class="section-pedals" ${review.pedalsOpen ? "open" : ""}><summary>Точки торможения и газа</summary><table><thead><tr><th>Педали</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></details>` : ""}
+      ${corner ? cornerParts(corner, sectionTimeLabel, state.series.b) : ""}
       <p>Разгон определяем по росту скорости после минимума на ${speed(RISE_POLICY.gainMps)} и более за период от ${format(RISE_POLICY.durationS, 2)} с. Момент нажатия газа измеряется отдельно.</p>`;
+    activePart = null;
+    if (corner && review.deltaPart && section.startM === state.range[0] && section.endM === state.range[1]) {
+      const current = corner.parts.findIndex(p =>
+        p.startM === review.deltaPart.startM && p.endM === review.deltaPart.endM);
+      activePart = body.querySelector(`[data-corner-part="${current}"]`);
+      activePart?.setAttribute("aria-current", "true");
+    }
+    timelineCursor = body.querySelector(".corner-cursor");
+    updateTimeline();
+  }
+  function updateTimeline() {
+    if (!timelineCursor) return;
+    const d = state.cursorM;
+    const { startM, endM } = section;
+    const hidden = !Number.isFinite(d) || d < startM || d > endM;
+    if (timelineCursor.hidden !== hidden) timelineCursor.hidden = hidden;
+    if (!timelineCursor.hidden)
+      timelineCursor.style.left = `${100 * (d - startM) / (endM - startM)}%`;
   }
   function selectBounds(startM, endM, useRanking = false) {
     choices = [...getEpisodes()];
@@ -406,6 +438,28 @@ export function mountEventPanel(host, store, listen, map = null) {
     body.querySelector(".event-zone").focus({ preventScroll: true });
   });
   listen(body, "click", (e) => {
+    if (e.target.closest("[data-enclosing-episode]") && parentEpisode) {
+      const { startM, endM } = parentEpisode;
+      if (!store.seekDistance(endM)) return;
+      state.playing = false;
+      review.fitPending = false;
+      store.setAnalysisRange(startM, endM);
+      openRangeCard();
+      return;
+    }
+    const split = e.target.closest("[data-corner-part]");
+    if (split) {
+      const part = corner?.parts[Number(split.dataset.cornerPart)];
+      if (!part || !state.series.b || source.timeAt(state.b, part.endM) === null) return;
+      clear();
+      chartRange(part.endM);
+      review.deltaPart = { startM: part.startM, endM: part.endM, changeS: part.changeS };
+      activePart?.removeAttribute("aria-current");
+      activePart = split;
+      activePart.setAttribute("aria-current", "true");
+      focusCharts("delta");
+      return;
+    }
     if (e.target.closest("[data-resume-loss]")) {
       const previous = ranked[review.lastRank];
       if (previous) openLoss(previous);
@@ -487,6 +541,7 @@ export function mountEventPanel(host, store, listen, map = null) {
     if (!panel.open || !section || !body.childElementCount) return;
     if (visibility[0] !== state.series.a || visibility[1] !== state.series.b)
       draw();
+    updateTimeline();
     if (!selected) return;
     if (!state.series[selected.role] || state.cursorM !== selected.d)
       return clear();
