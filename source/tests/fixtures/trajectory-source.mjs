@@ -12,6 +12,21 @@ export function trajectoryFixture({
   const duration = (nativePoints - 1) / 10,
     length = 2000,
     spacing = duration * 1.1 + 10;
+  // In the mixed pair lap 2 gains time in the first half and loses it in
+  // the second. Use the same clock for speed, sampled distance and geometry.
+  function motion(j, time, total) {
+    if (variant === "losses-mixed" && j === 1) {
+      const split = duration * 0.475;
+      const half = length / 2;
+      if (time <= split)
+        return { distanceM: half * time / split, speedMps: half / split };
+      return {
+        distanceM: half + half * (time - split) / (total - split),
+        speedMps: half / (total - split),
+      };
+    }
+    return { distanceM: length * time / total, speedMps: length / total };
+  }
   let raw = null;
   const f = analysisFixture({
     beforeCall,
@@ -20,8 +35,9 @@ export function trajectoryFixture({
         count = Math.round(total * 100);
       p.samples = Array.from({ length: count + 1 }, (_, i) => ({
         timeS: i / 100,
-        distanceM: (length * i) / count,
-        speedMps: length / total,
+        ...(variant === "losses-mixed"
+          ? motion(j, i / 100, total)
+          : { distanceM: (length * i) / count, speedMps: length / total }),
         brake: i % 100 < 30 ? 0.8 : 0,
         throttle: i % 100 < 30 ? 0 : 0.9,
         steeringNormalized: j === 1 ? null : Math.sin(i / 20) * 0.3,
@@ -57,7 +73,7 @@ export function trajectoryFixture({
         source.boundaries.push({ value: id, ts: start });
         for (let i = 0; i <= Math.floor(total * 10); i++) {
           const t = i / 10,
-            d = (length * t) / total,
+            { distanceM: d, speedMps } = motion(j, t, total),
             theta = d / 400;
           let point = {
             x: 400 * Math.sin(theta),
@@ -75,7 +91,7 @@ export function trajectoryFixture({
           source.samples.push({
             timeS: start + t,
             point,
-            speedMps: length / total,
+            speedMps,
           });
         }
         return {

@@ -34,8 +34,7 @@ function observation({ changeS, exitDifferenceMps }) {
   return `<div class="section-result" role="status"><span>Время на участке</span><strong>${time}</strong><p>${exit}</p></div>`;
 }
 
-function lossListHTML(episodes, synthetic) {
-  const losses = topLosses(episodes);
+function lossListHTML(episodes, losses, synthetic) {
   if (!losses.length) {
     const hasTiming = episodes.some((e) => Number.isFinite(e.changeS));
     return `<p>${hasTiming ? "На проверенных участках B не проигрывает A." : "Недостаточно данных для сравнения участков A/B."}</p>`;
@@ -57,6 +56,15 @@ function lossListHTML(episodes, synthetic) {
     <ol>${buttons}</ol>`;
 }
 
+function lossNavigation(rank, count) {
+  if (rank < 0) return "";
+  return `<div role="group" class="loss-navigation" aria-label="Просмотр потерь">
+    ${count > 1 ? `<button type="button" data-loss-step="-1" aria-label="Предыдущая потеря" ${rank === 0 ? "disabled" : ""}>←</button>` : ""}
+    <button type="button" data-back-to-losses>К списку · ${rank + 1} из ${count}</button>
+    ${count > 1 ? `<button type="button" data-loss-step="1" aria-label="Следующая потеря" ${rank === count - 1 ? "disabled" : ""}>→</button>` : ""}
+  </div>`;
+}
+
 export function mountEventPanel(host, store, listen, focusEvent, showSection) {
   const panel = host.querySelector(".native-events");
   if (!panel) return null;
@@ -67,10 +75,11 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
   const body = panel.querySelector(".event-comparison");
   const losses = host.querySelector(".native-losses");
   const list = losses.querySelector(".loss-list");
-  let episodes;
+  let episodes, ranked;
   const getEpisodes = () => (episodes ??= measuredEvents(analysis));
   const marker = host.querySelector("#native-event-point");
   let choices,
+    reviewing = false,
     index = 0,
     selected = null,
     visibility,
@@ -91,6 +100,9 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
         "aria-current",
         String(index === Number(button.dataset.lossIndex)),
       );
+  }
+  function currentRank() {
+    return reviewing ? ranked.indexOf(choices[index]) : -1;
   }
   function draw() {
     visibility = roles.map((role) => state.series[role]);
@@ -120,8 +132,9 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
     const row = ([key, label]) =>
       `<tr><th scope="row">${label}</th>${roles.map((role) => cell(role, key, label)).join("")}</tr>`;
     body.innerHTML = `
+      ${lossNavigation(currentRank(), ranked?.length)}
       <label class="field"><span>${synthetic ? "TEST · синтетические данные" : "REAL · по измерениям"} · Участок</span>
-      <select class="event-zone">${choices.map((p, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${p.a ? i + 1 : "График"} · ${distance(p.startM)} – ${distance(p.endM)}</option>`).join("")}</select></label>
+      <select class="event-zone">${choices.map((p, i) => `<option value="${i}" ${i === index ? "selected" : ""}>${p.a ? "" : "График · "}${distance(p.startM)} – ${distance(p.endM)}</option>`).join("")}</select></label>
       ${observation(section)}
       <table><thead><tr><th>Показатель</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead>
       <tbody>
@@ -152,20 +165,28 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
   }
   listen(losses, "toggle", () => {
     if (!losses.open || list.childElementCount) return;
-    list.innerHTML = lossListHTML(getEpisodes(), synthetic);
+    ranked = topLosses(getEpisodes());
+    list.innerHTML = lossListHTML(episodes, ranked, synthetic);
     if (choices) markCurrentLoss();
   });
-  listen(list, "click", (event) => {
-    const button = event.target.closest("button[data-loss-index]");
-    if (!button) return;
+  function openLoss(episode, step) {
     prepareChoices();
-    index = Number(button.dataset.lossIndex);
+    index = choices.indexOf(episode);
+    reviewing = true;
     clear();
     panel.open = true;
     draw();
     showSection(section, { focusMap: false });
-    panel.querySelector("summary").focus({ preventScroll: true });
+    const target = step
+      ? (body.querySelector(`[data-loss-step="${step}"]:enabled`) ??
+        body.querySelector("[data-back-to-losses]"))
+      : panel.querySelector("summary");
+    target.focus({ preventScroll: true });
     panel.scrollIntoView({ block: "start" });
+  }
+  listen(list, "click", (event) => {
+    const button = event.target.closest("button[data-loss-index]");
+    if (button) openLoss(episodes[Number(button.dataset.lossIndex)]);
   });
   listen(panel, "toggle", () => {
     if (!panel.open) {
@@ -174,16 +195,37 @@ export function mountEventPanel(host, store, listen, focusEvent, showSection) {
       return;
     }
     prepareChoices();
-    if (!body.childElementCount) draw();
+    if (body.childElementCount) return;
+    draw();
+    // Opening the last visible summary can put the entire selector below the fold.
+    if (
+      body.querySelector(".event-zone").getBoundingClientRect().bottom >
+      innerHeight
+    )
+      panel.scrollIntoView({ block: "start" });
   });
   listen(body, "change", (e) => {
     if (!e.target.matches(".event-zone")) return;
+    reviewing = false;
     index = e.target.selectedIndex;
     clear();
     draw();
     body.querySelector(".event-zone").focus({ preventScroll: true });
   });
   listen(body, "click", (e) => {
+    if (e.target.closest("[data-back-to-losses]")) {
+      losses.open = true;
+      const row = list.querySelector('[aria-current="true"]');
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: "center" });
+      return;
+    }
+    const step = Number(e.target.closest("[data-loss-step]")?.dataset.lossStep);
+    if (step) {
+      const next = ranked[currentRank() + step];
+      if (next) openLoss(next, step);
+      return;
+    }
     if (e.target.closest(".show-section")) {
       clear();
       showSection(section);

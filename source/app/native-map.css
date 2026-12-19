@@ -497,3 +497,22 @@
     column-gap: 6px;
   }
 }
+.loss-navigation {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.loss-navigation [data-loss-step] {
+  flex: 0 0 44px;
+  font-size: 19px;
+}
+.loss-navigation [data-back-to-losses] {
+  color: var(--lime);
+  font-size: 14px;
+}
+.loss-navigation button:disabled {
+  opacity: 0.45;
+}
+.loss-list button {
+  scroll-margin-block: 70px;
+}

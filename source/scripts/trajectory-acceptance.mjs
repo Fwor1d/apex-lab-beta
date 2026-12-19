@@ -170,6 +170,14 @@ async function shot(name) {
   });
   report.screenshots.push(name + ".png");
 }
+async function checkSectionSelector(panel) {
+  // WebKit can defer painting the native select in a newly opened details.
+  // Check real keyboard focus in addition to the post-paint visibility.
+  const selector = panel.locator(".event-zone");
+  await selector.focus();
+  await selector.waitFor({ state: "visible" });
+  assert.ok(await selector.evaluate(el => document.activeElement === el));
+}
 async function assertCursor() {
   const result = await page.evaluate(async () => {
     const { appStore } = await import("./core/context.js"),
@@ -309,7 +317,7 @@ try {
   await check("Measured events use sampled coordinates, pause playback and preserve the analysis range", async () => {
     const panel = page.locator(".native-events");
     await panel.locator(":scope > summary").click();
-    await panel.locator(".event-zone").waitFor();
+    await checkSectionSelector(panel);
     assert.match(await panel.innerText(), /синтетические данные/);
     assert.equal(await panel.locator('[data-point="fullThrottleM"]').count(), 0);
     assert.match(await panel.locator("tbody tr").nth(1).innerText(),/Недостаточно данных/);
@@ -662,7 +670,7 @@ try {
     const panel = page.locator(".native-events");
     await fixture("section");
     await panel.locator(":scope > summary").click();
-    await panel.locator(".event-zone").waitFor();
+    await checkSectionSelector(panel);
     assert.match(await panel.locator(".section-result").innerText(),/8,8 км.ч медленнее/);
     const acceleration = panel.locator('[data-point="accelerationM"][data-role="a"]');
     await acceleration.click();
@@ -674,7 +682,7 @@ try {
     await assertCursor();
     await fixture("section-gap");
     await panel.locator(":scope > summary").click();
-    await panel.locator(".event-zone").waitFor();
+    await checkSectionSelector(panel);
     assert.match(await panel.locator(".section-result").innerText(), /Недостаточно данных/);
     assert.equal(await panel.locator('[data-point="minSpeedAtM"][data-role="a"]').count(),0);
     assert.equal(await acceleration.count(),0);
@@ -685,7 +693,7 @@ try {
     await mode("map");
     await settled();
     await panel.locator(":scope > summary").click();
-    await panel.locator(".event-zone").waitFor();
+    await checkSectionSelector(panel);
     assert.match(await panel.locator("option:checked").innerText(),/График.*110,0.*175,0/);
     await panel.locator(".show-section").click();
     assert.equal((await state()).cursorM,175);
@@ -740,7 +748,7 @@ try {
       await page.locator("#play").click();
       await rows.first().tap();
       const card = page.locator(".native-events");
-      await card.locator(".event-zone").waitFor();
+      await checkSectionSelector(card);
       assert.equal(await card.evaluate((el) => el.open), true);
       assert.equal(await card.locator(".event-zone").inputValue(), "1");
       assert.match(
@@ -768,7 +776,7 @@ try {
       await heading.click();
       await card.locator(".event-zone").waitFor({ state: "detached" });
       await heading.click();
-      await card.locator(".event-zone").waitFor();
+      await checkSectionSelector(card);
       assert.equal(await card.locator(".event-zone").inputValue(), "2");
       await shot("losses-selected");
       await page.locator("#swap-real-pair").click();
@@ -803,6 +811,95 @@ try {
           assert.equal(await page.locator("#track-workspace").count(), 0);
         }
       }
+    },
+  );
+  await check(
+    "Ranked navigation keeps one selection across the list, map and charts after swapping a mixed pair",
+    async () => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await fixture("losses-mixed");
+      const list = page.locator(".native-losses"),
+        card = page.locator(".native-events");
+      const rows = list.locator("button");
+      const forward = card.locator('[data-loss-step="1"]');
+      const back = card.locator('[data-loss-step="-1"]');
+      const toList = card.locator("[data-back-to-losses]");
+      for (const [a, starts, amounts] of [
+        ["1", [1030, 1280, 1780, 1530], ["0,312", "0,308", "0,297", "0,276"]],
+        ["2", [280, 530, 780, 30], ["0,109", "0,095", "0,090", "0,087"]],
+      ]) {
+        assert.equal((await state()).a, a);
+        await list.locator("summary").click();
+        await rows.first().waitFor();
+        assert.equal(await rows.count(), starts.length);
+        assert.deepEqual(
+          await rows.locator("strong").allTextContents(),
+          amounts.map((value) => "+" + value + " с"),
+        );
+        await rows.first().tap();
+        await checkSectionSelector(card);
+        for (let i = 0; i < starts.length; i++) {
+          if (i) await forward.tap();
+          assert.equal(
+            await toList.innerText(),
+            `К списку · ${i + 1} из ${starts.length}`,
+          );
+          assert.equal(await back.isDisabled(), i === 0);
+          assert.equal(await forward.isDisabled(), i === starts.length - 1);
+          assert.equal(await rows.nth(i).getAttribute("aria-current"), "true");
+          assert.equal(await list.locator('[aria-current="true"]').count(), 1);
+          const snapshot = await state();
+          assert.equal(snapshot.range[0], starts[i]);
+          assert.equal(snapshot.cursorM, snapshot.range[1]);
+          assert.equal(
+            Number(await page.locator("#real-range-end").inputValue()),
+            snapshot.range[1],
+          );
+          assert.equal(
+            await card.locator(".section-result strong").innerText(),
+            `B теряет ${amounts[i]} с`,
+          );
+          assert.ok(
+            await card
+              .locator(".loss-navigation")
+              .evaluate(
+                (el) =>
+                  el.scrollWidth <= el.clientWidth &&
+                  [...el.children].every(
+                    (b) =>
+                      b.offsetHeight >= 44 &&
+                      b.offsetWidth >= 44 &&
+                      b.scrollWidth <= b.clientWidth + 1,
+                  ),
+              ),
+          );
+          await assertCursor();
+        }
+        await back.press("Enter");
+        const previous = await state();
+        assert.equal(previous.range[0], starts[2]);
+        await list.locator("summary").click();
+        await toList.click();
+        assert.ok(
+          await rows
+            .nth(2)
+            .evaluate(
+              (el) =>
+                document.activeElement === el &&
+                el.getBoundingClientRect().top > 60 &&
+                el.getBoundingClientRect().bottom <= innerHeight,
+            ),
+        );
+        assert.deepEqual((await state()).range, previous.range);
+        assert.equal((await state()).cursorM, previous.cursorM);
+        if (a === "1") {
+          const swap = page.locator("#swap-real-pair");
+          if (!(await swap.isVisible())) await page.locator(".pair-toggle").click();
+          await swap.click();
+          await settled();
+        }
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
     },
   );
   await check(
