@@ -18,12 +18,19 @@ export function matchLayout(tracks, metadata = {}) {
   if ((venue && !name) || (config && !title)) return {};
   const has = (values, token) => token && values.some((v) => norm(v) === token);
   const venues = (t) => [t.name, t.id, ...t.aliases];
+  const qualified = (t, l, token) =>
+    venues(t).some((v) =>
+      [l.name, ...l.aliases].some((a) => norm(v + a) === token),
+    );
   const specific = (t, l, token) =>
-    has([l.id, l.lmu], token) && !has(venues(t), token);
+    !has(venues(t), token) &&
+    (has([l.id, l.lmu], token) || qualified(t, l, token));
   const candidates = tracks.filter((t) =>
     name
       ? has(venues(t), name) || t.layouts.some((l) => specific(t, l, name))
-      : t.layouts.some((l) => has([l.id, l.lmu], title)),
+      : t.layouts.some(
+          (l) => has([l.id, l.lmu], title) || qualified(t, l, title),
+        ),
   );
   if (candidates.length !== 1) return {};
   const track = candidates[0];
@@ -35,9 +42,7 @@ export function matchLayout(tracks, metadata = {}) {
         if (has(venues(track), title) && track.layouts.length > 1)
           return title !== name && norm(l.lmu) === title;
         if (has([l.id, l.name, l.lmu, ...l.aliases], title)) return true;
-        return venues(track).some((v) =>
-          [l.name, ...l.aliases].some((a) => norm(v + a) === title),
-        );
+        return qualified(track, l, title);
       })
     : options;
   return { track, layout: layouts.length === 1 ? layouts[0] : undefined };

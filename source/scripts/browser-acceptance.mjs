@@ -5,7 +5,7 @@ process.env.PLAYWRIGHT_BROWSERS_PATH??=path.join(root,'.cache/playwright');
 const {chromium,webkit}=await import('playwright');
 if(baseline)assert.ok((await fs.stat(path.join(baseline,'index.html'))).isFile(),'R5.2 reference missing');
 const server=createServer(path.join(root,'dist'),{baseline});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}`;
-const context=await (browserName==='webkit'?webkit:chromium).launchPersistentContext(profile,{...(browserName==='chromium'&&process.env.APEX_BROWSER_CHANNEL?{channel:process.env.APEX_BROWSER_CHANNEL}:{}),headless:true,viewport:{width:1440,height:900},reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:false,env:{...process.env,TMPDIR:path.join(root,'tmp')},...(browserName==='chromium'?{args:['--disable-crash-reporter']}:{})});
+const context=await (browserName==='webkit'?webkit:chromium).launchPersistentContext(profile,{...(browserName==='chromium'&&process.env.APEX_BROWSER_CHANNEL?{channel:process.env.APEX_BROWSER_CHANNEL}:{}),headless:true,hasTouch:true,viewport:{width:1440,height:900},reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:false,env:{...process.env,TMPDIR:path.join(root,'tmp')},...(browserName==='chromium'?{args:['--disable-crash-reporter']}:{})});
 const report={checks:[],errors:[],external:[],heavy:[],screenshots:[],metrics:[],browserEngine:browserName,browser:context.browser()?.version()};
 context.on('request',r=>{const u=r.url();if(!u.startsWith(origin+'/')&&!u.startsWith('blob:')&&!u.startsWith('data:')||r.method()!=='GET')report.external.push({url:u,method:r.method()});if(/\.wasm|duckdb-browser.*worker/.test(u))report.heavy.push(u);});
 await context.route('**/*',route=>route.request().url().startsWith(origin+'/')||route.request().url().startsWith('blob:')?route.continue():route.abort());
@@ -102,7 +102,7 @@ try{
      report.screenshots.push(file);
     }
     const distance = Number(await marker.getAttribute('data-distance'));
-    await marker.click();
+    if(name==="mobile") await marker.tap(); else await marker.click();
     const snapshot = await state();
     assert.equal(snapshot.playback.playing, false);
     assert.equal(snapshot.cursorM, distance);

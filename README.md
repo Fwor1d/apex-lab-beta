@@ -1,6 +1,14 @@
-# APEX LAB
+# APEX LAB · Le Mans Ultimate
 
-Единое приложение **0.16.0-phase4 · candidate** с утверждённым UX **Revision 5.2** находится в [source/](source/README.md). Прежний static beta snapshot в корне сохранён без изменения его приложения.
+**1.0.0-rc.1** · [Запуск и проверка за 5–10 минут](source/RELEASE-CANDIDATE.md) · [Приложение](source/README.md) · [Матрица тестов](source/PHASE-10-RC.md)
+
+Импортируйте локальную DuckDB, выберите круги A и B и откройте один из трёх приоритетов тренера. Участок, карта и графики связаны общим курсором. Разбор сохраняется в автономный HTML. Приложение работает локально, исходная запись остаётся на устройстве.
+
+[Атлас 20 трасс и 41 конфигурации](source/PHASE-8-LMU-ATLAS.md) · [Разбор поворотов](source/PHASE-8-CORNER-REVIEW.md) · [Тренер и повторяемость](source/PHASE-9-COACH.md) · [Лицензии](source/LICENSING-PLAN.md)
+
+## Запуск из исходников
+
+Для сборки нужен Node.js 22 или новее. Из корня клона выполните следующие команды.
 
 ```sh
 cd source
@@ -9,8 +17,4 @@ npm test
 npm run dev
 ```
 
-Preview: http://127.0.0.1:4190/apex-lab/. Доступны DEMO, локальный File → Worker import, A/B анализ/HUD/единый B-time playback и native local-coordinate map с Fit/Follow/manual/mini-map. Authentic LMU spatial acceptance Phase 4 ещё pending; synthetic тесты не подтверждают реальные записи. Geographic registration, physical yaw и REAL spatial events отключены.
-
-[Отчёт Phase 4](source/PHASE-4-REPORT.md) · [Архитектура](source/docs/PHASE-4-ARCHITECTURE.md) · [Матрица тестов](source/docs/PHASE-4-TEST-MATRIX.md) · [Review](source/docs/PHASE-4-REVIEW.md) · [Локальная приёмка](source/docs/PHASE-4-LOCAL-ACCEPTANCE.md) · [Cloud development](source/docs/CLOUD-DEVELOPMENT.md) · [Лицензии](source/LICENSING-PLAN.md).
-
-Draft PR направлен в real-ab-telemetry-phase3 (b7e67101660589652e694cf6cc45ec8a6179101d). Закрытые PR #1/#2/#3, прежние ветки/tag, main и Pages не меняются. CI использует только synthetic fixtures, deployment отсутствует. Финальный certified tag и Phase 5 автоматически не создаются.
+Откройте http://127.0.0.1:4190/apex-lab/ . Исходники кандидата находятся в `source/`. Статическая бета в корне сохранена для истории. Кандидат не развёрнут на публичном сайте.

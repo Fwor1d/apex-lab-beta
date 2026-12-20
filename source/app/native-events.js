@@ -1,3 +1,5 @@
+import { coachFor } from "./data/lap-coach.js";
+import { coachHTML } from "./lap-coach.js";
 import { cornerReview, enclosingEpisode } from "./data/corner-review.js";
 import { cornerDifference, cornerTimeline, cornerParts } from "./corner-review.js";
 import { heatmapHTML, mountTimeHeatmap } from "./time-heatmap.js";
@@ -103,6 +105,32 @@ export function bindOverviewLosses(root, store, render) {
     review,
     store.source.descriptor.kind === "synthetic",
   );
+  const coach = root.querySelector("[data-coach]");
+  if (coach) {
+    const source = store.source;
+    const current = () => coach.isConnected && store.source === source && source.analysis === analysis;
+    coachFor(source).then(rows => {
+      if (!current()) return;
+      coach.innerHTML = coachHTML(rows, true);
+      coach.querySelectorAll("[data-priority]").forEach((button, index) => {
+        button.onclick = () => {
+          if (!current()) return;
+          const {rank, channel} = rows[index];
+          if (!selectLoss(store, review.losses[rank], rank)) return;
+          const state = store.state;
+          state.channel = channel;
+          state.signals = [channel, ...state.signals.filter(k=>k!==channel)];
+          state.series.a = state.series.b = true;
+          state.mode = "map";
+          state.pairOpen = false;
+          render();
+          const map = root.querySelector("#native-map-host");
+          map?.querySelector("#native-scene")?.focus({preventScroll:true});
+          map?.scrollIntoView({block:"start"});
+        };
+      });
+    });
+  }
   const saved = store.state.nativeReview.selection;
   for (const button of list.querySelectorAll("[data-loss-index]")) {
     const episode = review.episodes[Number(button.dataset.lossIndex)];
@@ -279,6 +307,7 @@ export function mountEventPanel(host, store, listen, map = null) {
       <div class="section-actions">
         ${canShow ? '<button type="button" class="show-section">Показать на карте</button>' : ""}
         <button type="button" class="show-charts">К графикам</button>
+        <a href="#reports" class="section-report-link">Сохранить разбор</a>
       </div>
       <p>${canShow ? "При переходе на карту курсор встанет на выходе." : "Выберите значение в таблице, чтобы перейти к нему на графике."}</p>
       ${pair.a ? `<details class="section-pedals" ${review.pedalsOpen ? "open" : ""}><summary>Точки торможения и газа</summary><table><thead><tr><th>Педали</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></details>` : ""}

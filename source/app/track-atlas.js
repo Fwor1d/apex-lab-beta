@@ -340,3 +340,14 @@ export function mountReference(root, store) {
     },
   };
 }
+
+// Use only catalog labels in a saved report, never arbitrary imported text.
+export async function referenceLabel(state) {
+  const { tracks } = await catalog();
+  const saved = state.atlasSelection;
+  const track = saved && tracks.find((t) => t.id === saved.track);
+  const layout = saved
+    ? track?.layouts.find((l) => l.id === saved.layout)
+    : matchLayout(tracks, state.source.metadata).layout;
+  return layout ? layout.lmu + (saved ? " · выбрано вручную" : " · по данным записи") : "";
+}

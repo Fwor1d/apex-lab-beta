@@ -115,3 +115,20 @@ test("reviewed LMU names stay mapped to the correct track, layout and outline", 
     "e7c6ed7a0acf8915229b39012a61fc2b69832055e02f874ff9d81d1e08f06eec",
   );
 });
+
+test("combined venue and layout aliases match with or without a separate layout field", () => {
+  for (const [label, expected] of [
+    ["Portimão ELMS", "algarve-elms"],
+    ["Bahrain International Circuit · Paddock", "bahrain-paddock"],
+    ["Watkins Glen International Short Course", "watkins-glen-short"],
+    ["Circuit Paul Ricard 1A V2 Short", "paul-ricard-1av2-short"],
+    ["COTA National", "cota-national"],
+  ]) {
+    assert.equal(resolve(label), expected, label);
+    assert.equal(resolve(null, label), expected);
+    assert.equal(resolve(label, label), expected);
+    assert.equal(resolve(label, "GP"), undefined);
+  }
+  assert.equal(resolve("Silverstone International"), undefined);
+  assert.equal(resolve("Bahrain Outer", "Bahrain Paddock"), undefined);
+});

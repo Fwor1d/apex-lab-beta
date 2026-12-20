@@ -284,6 +284,31 @@ try {
     },
   );
   await check(
+    "A native synthetic DuckDB selects the short layout without enabling an ineligible A/B report",
+    async () => {
+      const buffer = Buffer.from(
+        await generateNativeFixture({
+          directory: path.join(root, "tmp"),
+          mutation:
+            "UPDATE metadata SET value='Circuit Paul Ricard 1A-V2 Short' WHERE key='TrackName'; DELETE FROM metadata WHERE key='TrackLayout';",
+        }),
+      );
+      const result = await openFile({ ...file, buffer });
+      assert.equal(result.loaded, true);
+      assert.equal(result.pair, null);
+      await closeModal();
+      await page.goto(origin + base + "#telemetry");
+      await page.locator(".recording-reference summary").click();
+      await page
+        .locator('[data-layout-id="paul-ricard-1av2-short"] #atlas-canvas')
+        .waitFor();
+      await isolated();
+      await page.goto(origin + base + "#reports");
+      await page.getByText("Для отчёта нужна пара кругов").waitFor();
+      assert.equal(await page.locator("[data-save-report]").count(), 0);
+    },
+  );
+  await check(
     "Explicit DEMO switch releases native Worker and restores R5.2 Track Map",
     async () => {
       await demo();
@@ -353,6 +378,20 @@ try {
     async () => {
       const s = await openFile({ ...file, buffer: missingClock });
       assert.equal(s.importStatus.phase, "partial");
+      assert.match(
+        await page
+          .locator('#import-dialog [data-import-state="partial"]')
+          .innerText(),
+        /ограничениями/,
+      );
+      assert.equal(
+        await page
+          .locator(
+            "[data-priority],.lap-sheet,[data-save-report],.pedal-marker",
+          )
+          .count(),
+        0,
+      );
       assert.equal(s.loaded, true);
       assert.equal(s.source.laps.length, 0);
       assert.equal(
@@ -369,6 +408,20 @@ try {
       const s = await openFile({ ...file, buffer: b });
       assert.equal(s.importStatus.phase, "failed");
       assert.equal(s.importStatus.error.code, "DATABASE");
+      const error = page.locator('#import-dialog [data-import-state="failed"]');
+      await error.waitFor();
+      assert.ok(
+        (await error.innerText()).includes(s.importStatus.message) &&
+          s.importStatus.message.length > 10,
+      );
+      assert.equal(
+        await page
+          .locator(
+            "[data-priority],.lap-sheet,[data-save-report],.pedal-marker",
+          )
+          .count(),
+        0,
+      );
       assert.equal(s.loaded, false);
       assert.equal(s.source.id, null);
       assert.equal(await activeWorkers(), 0);
