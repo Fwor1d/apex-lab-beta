@@ -40,3 +40,15 @@ jobs:
         run: npm run test:atlas:e2e
       - name: Check card values against saved HTML with and without ranked losses
         run: node scripts/check-rc-pairs.mjs
+      - name: Verify the coach on a narrow touch screen and without coordinates
+        run: node scripts/check-rc-pairs.mjs --mobile
+      - name: Prepare verified static files for review
+        id: candidate
+        run: node scripts/prepare-rc.mjs
+      - name: Save RC for review without deploying
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apex-lab-1.0.0-rc.1
+          path: ${{ steps.candidate.outputs.directory }}
+          if-no-files-found: error
+          retention-days: 30

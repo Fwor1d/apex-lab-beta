@@ -26,7 +26,7 @@ async function walk(dir){let files=[];for(const e of await fs.readdir(dir,{withF
 const assets={};for(const p of await walk(out)){const bytes=await fs.readFile(p);assets[path.relative(out,p).split(path.sep).join('/')]={bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};}
 const appVersion = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).version;
 const manifest = {
-  schemaVersion: '1.0.0', appVersion, phase: 9, base, entry: 'index.html',
+  schemaVersion: '1.0.0', appVersion, phase: 11, base, entry: 'index.html',
   nativeImportConnected: true, realComparisonConnected: true,
   realPlaybackConnected: true, realSpatialConnected: true,
   sectionComparisonConnected: true, topLossesConnected: true, timeHeatmapConnected: true,
