@@ -378,6 +378,20 @@ try {
     async () => {
       const s = await openFile({ ...file, buffer: missingClock });
       assert.equal(s.importStatus.phase, "partial");
+      assert.match(
+        await page
+          .locator('#import-dialog [data-import-state="partial"]')
+          .innerText(),
+        /ограничениями/,
+      );
+      assert.equal(
+        await page
+          .locator(
+            "[data-priority],.lap-sheet,[data-save-report],.pedal-marker",
+          )
+          .count(),
+        0,
+      );
       assert.equal(s.loaded, true);
       assert.equal(s.source.laps.length, 0);
       assert.equal(
@@ -394,6 +408,20 @@ try {
       const s = await openFile({ ...file, buffer: b });
       assert.equal(s.importStatus.phase, "failed");
       assert.equal(s.importStatus.error.code, "DATABASE");
+      const error = page.locator('#import-dialog [data-import-state="failed"]');
+      await error.waitFor();
+      assert.ok(
+        (await error.innerText()).includes(s.importStatus.message) &&
+          s.importStatus.message.length > 10,
+      );
+      assert.equal(
+        await page
+          .locator(
+            "[data-priority],.lap-sheet,[data-save-report],.pedal-marker",
+          )
+          .count(),
+        0,
+      );
       assert.equal(s.loaded, false);
       assert.equal(s.source.id, null);
       assert.equal(await activeWorkers(), 0);

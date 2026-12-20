@@ -6,13 +6,14 @@ import path from "node:path";
 import { createServer } from "./serve.mjs";
 
 const local = process.argv.includes("--local");
+const mobile = !local && process.argv.includes("--mobile");
 if (local && (process.env.CI || process.env.GITHUB_ACTIONS)) {
   throw Error("Локальная проверка записей недоступна в CI.");
 }
 const root = path.resolve(import.meta.dirname, "..");
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= path.join(root, ".cache/playwright");
 const engine = process.env.APEX_BROWSER === "webkit" ? "webkit" : "chromium";
-const { [engine]: launcher } = await import("playwright");
+const { [engine]: launcher, devices } = await import("playwright");
 const server = createServer();
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = "http://127.0.0.1:" + server.address().port;
@@ -103,19 +104,40 @@ async function pair(a, b) {
   );
 }
 
+async function swap() {
+  if (!(await at("#swap-real-pair").isVisible()))
+    await at(".pair-toggle").click();
+  await at("#swap-real-pair").click();
+}
+
+async function fitsScreen() {
+  await page.evaluate(
+    () =>
+      new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => r())),
+      ),
+  );
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+    false,
+  );
+}
+
 async function verify(alias, a, b, variant) {
+  const missing = variant === "losses-no-coordinates";
   phase = alias + " · импорт";
   if (local) await openFile(alias);
   else await openSynthetic(variant);
   phase = alias + " · пара и смена A/B";
   await page.goto(base + "#telemetry");
   await ready();
-  if ((await at("#real-lap-a").inputValue()) === b)
-    await at("#swap-real-pair").click();
+  if ((await at("#real-lap-a").inputValue()) === b) await swap();
   await pair(a, b);
-  await at("#swap-real-pair").click();
+  await swap();
   await pair(b, a);
-  await at("#swap-real-pair").click();
+  await swap();
   await pair(a, b);
   phase = alias + " · распознавание конфигурации";
   await at(".recording-reference summary").click();
@@ -159,9 +181,19 @@ async function verify(alias, a, b, variant) {
   );
   assert.ok(priorities.length <= 3);
   if (!local) {
-    if (variant === "losses-mixed") {
+    if (variant === "losses-mixed" || missing) {
       assert.equal(priorities.length, 3);
-      assert.match(priorities[0][3], /3 из 3.*повторяется/);
+      await fitsScreen();
+      assert.ok(
+        await at("[data-priority]").evaluateAll((items) =>
+          items.every(
+            (item) =>
+              item.clientHeight >= 44 && item.scrollWidth <= item.clientWidth,
+          ),
+        ),
+      );
+      if (missing) assert.match(priorities[0][3], /Недостаточно/);
+      else assert.match(priorities[0][3], /3 из 3.*повторяется/);
       await at(".overview-coach").evaluate((el) =>
         el.scrollIntoView({ block: "center" }),
       );
@@ -179,7 +211,7 @@ async function verify(alias, a, b, variant) {
   }
   let expected;
   const ranked = await first.isVisible();
-  if (!local) assert.equal(ranked, variant === "losses-mixed");
+  if (!local) assert.equal(ranked, variant === "losses-mixed" || missing);
   if (ranked) {
     const amount = await first.locator("strong").textContent();
     expected = amount.startsWith("<")
@@ -187,7 +219,9 @@ async function verify(alias, a, b, variant) {
       : amount.replace(/^\+/, "B теряет ");
     if (priorities.length) {
       assert.ok(priorities[0][0].includes(expected));
-      await at("[data-priority]").first().click();
+      const priority = at("[data-priority]").first();
+      if (mobile) await priority.tap();
+      else await priority.click();
       await at("#native-map-host").waitFor();
     } else await first.click();
   } else {
@@ -237,14 +271,52 @@ async function verify(alias, a, b, variant) {
   assert.equal(metrics.length, 3);
   phase = alias + " · карта и общий курсор";
   if (!priorities.length) await at('[data-mode="map"]').click();
-  await at(
-    "#native-map-host:is([data-spatial-state=ready],[data-spatial-state=partial])",
-  ).waitFor({ timeout: 90000 });
-  assert.equal(await at("#native-paths [data-native-path]").count(), 2);
-  assert.deepEqual(await windowState(), selected);
-  assert.equal(await timing.textContent(), value);
-  assert.equal(await at("#graph-section-time").textContent(), value);
-  await at("#native-plus").click();
+  if (missing) {
+    await at('#native-map-host[data-spatial-state="unavailable"]').waitFor();
+    assert.equal(
+      await at("[data-native-path], #track-workspace, .pedal-marker").count(),
+      0,
+    );
+    assert.deepEqual(await windowState(), selected);
+  } else {
+    await at(
+      "#native-map-host:is([data-spatial-state=ready],[data-spatial-state=partial])",
+    ).waitFor({ timeout: 90000 });
+    assert.equal(await at("#native-paths [data-native-path]").count(), 2);
+    assert.deepEqual(await windowState(), selected);
+    assert.equal(await timing.textContent(), value);
+    assert.equal(await at("#graph-section-time").textContent(), value);
+    if (mobile) {
+      await at("#native-plus").tap();
+      for (const [width, height] of [
+        [390, 844],
+        [844, 390],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await fitsScreen();
+        assert.deepEqual(await windowState(), selected);
+        if (ranked)
+          await page.screenshot({
+            path: path.join(
+              root,
+              "evidence/rc",
+              engine + "-map-" + width + ".png",
+            ),
+          });
+      }
+    } else await at("#native-plus").click();
+  }
+  if (mobile && ranked) {
+    await at('.native-events [data-point="exitM"][data-role="b"]')
+      .first()
+      .tap();
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      missing ? "plot-speed" : "native-scene",
+    );
+    if (!missing) await at("#native-event-point.native-b").waitFor();
+  }
   assert.deepEqual(await windowState(), selected);
   phase = alias + " · сохранённая карточка";
   await at(".section-report-link").click();
@@ -304,7 +376,7 @@ async function verify(alias, a, b, variant) {
   await at('main [data-action="release-recording"]').click();
   await page.goto(base + "#reports");
   assert.equal(await at(".lap-sheet,[data-save-report]").count(), 0);
-  if (!local && ranked) {
+  if (!local && ranked && !missing) {
     phase = "TEST · замена неполной записью";
     const { generateNativeFixture } =
       await import("../tests/fixtures/native-recording.mjs");
@@ -320,6 +392,8 @@ async function verify(alias, a, b, variant) {
       buffer,
     });
     await at('main [data-import-state="partial"]').waitFor();
+    await page.goto(base + "#telemetry");
+    assert.equal(await at("[data-priority],.pedal-marker").count(), 0);
     assert.equal(await at("#real-lap-a").count(), 0);
     await page.goto(base + "#reports");
     await at(".real-unavailable").waitFor();
@@ -327,7 +401,7 @@ async function verify(alias, a, b, variant) {
   }
   assert.equal(blocked, false);
   console.log(
-    `PASS ${alias} · A/B, контур, участок, карта, графики, HTML и закрытие`,
+    `PASS ${variant ?? alias} · A/B, контур, участок, карта, графики, HTML и закрытие`,
   );
 }
 
@@ -346,9 +420,12 @@ try {
     : [
         ["TEST", "1", "2", "losses-mixed"],
         ["TEST", "1", "2", "losses-none"],
+        ["TEST", "1", "2", "losses-no-coordinates"],
       ]) {
     const context = await browser.newContext({
-      viewport: { width: 1366, height: 900 },
+      ...(mobile
+        ? devices["iPhone 13"]
+        : { viewport: { width: 1366, height: 900 } }),
       reducedMotion: "reduce",
       serviceWorkers: "block",
     });
