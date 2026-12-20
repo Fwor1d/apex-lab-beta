@@ -1,6 +1,6 @@
 {
   "name": "apex-lab",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Единая локальная основа APEX LAB: UX Revision 5.2 и проверенное доменное ядро",

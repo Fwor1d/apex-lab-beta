@@ -16,7 +16,7 @@ const manifest = JSON.parse(
   await fs.readFile(path.join(dist, "build-manifest.json"), "utf8"),
 );
 assert.equal(manifest.base, "/apex-lab/");
-assert.equal(manifest.appVersion, "1.0.0-rc.1");
+assert.equal(manifest.appVersion, "1.0.0");
 assert.match(ref, /^[0-9a-f]{40}$/);
 const out = await fs.mkdtemp(path.join(root, "tmp", "candidate-"));
 await fs.cp(dist, path.join(out, "apex-lab"), { recursive: true });

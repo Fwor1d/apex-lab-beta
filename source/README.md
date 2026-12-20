@@ -1,6 +1,6 @@
-# APEX LAB · Le Mans Ultimate · Кандидат на выпуск
+# APEX LAB · Le Mans Ultimate · 1.0
 
-Версия **1.0.0-rc.1**. Ветка разработки — `codex/release-candidate-lmu`. [Инструкция и приёмка](RELEASE-CANDIDATE.md). Опубликованный сайт остаётся на своей версии.
+**[Открыть APEX LAB 1.0.0](https://fwor1d.github.io/apex-lab-beta/)** · [Релиз и ограничения](RELEASE-1.0.md) · [Проверка кандидата](PHASE-10-RC.md)
 
 В «Атласе трасс» доступны 20 трасс и 41 конфигурация LMU 1.5 с DLC. В телеметрии раскройте «Справочная карта» и при необходимости уточните вариант вручную. Записанные траектории A/B остаются в отдельном локальном кадре. [Каталог, источники и ограничения](PHASE-8-LMU-ATLAS.md) · [Приёмка 7.1](PHASE-7-1-ACCEPTANCE.md).
 
@@ -67,4 +67,4 @@ Native import suite генерирует synthetic DuckDB из SQL с APEXDataKi
 
 [Архитектура Phase 3](docs/PHASE-3-ARCHITECTURE.md) · [Архитектура Phase 4](docs/PHASE-4-ARCHITECTURE.md) · [Отчёт Phase 4](PHASE-4-REPORT.md) · [Локальная приёмка](docs/PHASE-4-LOCAL-ACCEPTANCE.md) · [Облачная разработка](docs/CLOUD-DEVELOPMENT.md) · [Лицензионный план](LICENSING-PLAN.md).
 
-Старый публичный beta snapshot остаётся в корне GitHub репозитория. Его `main`/Pages не обновляются этим исходным feature PR. Новая публикация — отдельный draft PR; автоматического deployment нет.
+Историческая бета сохранена в корне репозитория. Сайт собирается из проверенных ресурсов приложения, без файлов разработчика.

@@ -1,0 +1,45 @@
+name: APEX LAB 1.0 Pages
+on:
+  push:
+    branches: [gh-pages]
+    paths:
+      - '.github/workflows/pages-1.yml'
+      - 'source/scripts/prepare-pages.mjs'
+      - 'source/scripts/pages/**'
+permissions:
+  contents: read
+concurrency:
+  group: apex-lab-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify the release against the accepted candidate
+        id: site
+        working-directory: source
+        run: |
+          npm run setup:cloud
+          npm run build -- --base=/apex-lab-beta/
+          node scripts/prepare-pages.mjs
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ steps.site.outputs.directory }}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
