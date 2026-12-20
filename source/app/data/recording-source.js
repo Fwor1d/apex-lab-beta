@@ -1,3 +1,4 @@
+import { compatible } from "../../engine/apps/browser-telemetry/src/analysis.js";
 import { prepareNativeSpatial } from "./native-spatial.js";
 import { prepareMeasuredAnalysis, SIGNAL_KEYS } from "./measured-analysis.js";
 import { AnalyzerWorker } from "../../engine/apps/browser-telemetry/src/client.js";
@@ -410,20 +411,8 @@ export class RecordingSource {
       await previous.catch(() => {});
       if (!current() || !this.#client) return null;
       const started = performance.now();
-      const profileA = await this.#client.call("profile", { a });
-      if (!current()) return null;
-      const profileB = await this.#client.call("profile", { a: b });
-      if (!current()) return null;
-      const result = await this.#client.call("compare", { a, b });
-      if (!current()) return null;
-      const analysis = prepareMeasuredAnalysis(
-        this.descriptor,
-        a,
-        b,
-        profileA,
-        profileB,
-        result,
-      );
+      const analysis = await this.#measurePair(a, b, current);
+      if (!current() || !analysis) return null;
       analysis.summary.metrics.requestMs = performance.now() - started;
       freeze(analysis.summary);
       this.#analysis = analysis;
@@ -462,6 +451,56 @@ export class RecordingSource {
       () => undefined,
     );
     return request;
+  }
+  async #measurePair(a, b, current, reference) {
+    const profileA = reference ?? (await this.#client.call("profile", { a }));
+    if (!current()) return null;
+    const profileB = await this.#client.call("profile", { a: b });
+    if (!current()) return null;
+    if (reference) {
+      // Ignore a non-comparable lap without changing the recorded denominator.
+      if (
+        profileB.provenance?.sha256 !== reference.provenance.sha256 ||
+        profileB.provenance?.lapId !== b
+      )
+        return null;
+      try {
+        compatible(reference, profileB);
+      } catch {
+        return null;
+      }
+    }
+    const result = await this.#client.call("compare", { a, b });
+    if (!current()) return null;
+    return prepareMeasuredAnalysis(
+      this.descriptor,
+      a,
+      b,
+      profileA,
+      profileB,
+      result,
+    );
+  }
+
+  // Serial, transient comparisons. Never replace the active A/B analysis, cursor
+  // or trajectory. The consumer retains only counts on the original boundaries.
+  async visitComparisons(active, visit) {
+    const current = () => active && active === this.#analysis && !!this.#client;
+    if (!current()) return false;
+    const { a, b } = active.summary.pair;
+    for (const { id } of this.descriptor.laps) {
+      if (!current()) return false;
+      if (id === a || id === b || !this.eligibleForPair(id)) continue;
+      const comparison = await this.#measurePair(
+        a,
+        id,
+        current,
+        active.profiles[a],
+      );
+      if (!current()) return false;
+      if (comparison) visit(comparison);
+    }
+    return true;
   }
   get trajectory() {
     return this.#trajectory;

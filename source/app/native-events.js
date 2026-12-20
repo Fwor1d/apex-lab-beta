@@ -1,3 +1,5 @@
+import { coachFor } from "./data/lap-coach.js";
+import { coachHTML } from "./lap-coach.js";
 import { cornerReview, enclosingEpisode } from "./data/corner-review.js";
 import { cornerDifference, cornerTimeline, cornerParts } from "./corner-review.js";
 import { heatmapHTML, mountTimeHeatmap } from "./time-heatmap.js";
@@ -103,6 +105,32 @@ export function bindOverviewLosses(root, store, render) {
     review,
     store.source.descriptor.kind === "synthetic",
   );
+  const coach = root.querySelector("[data-coach]");
+  if (coach) {
+    const source = store.source;
+    const current = () => coach.isConnected && store.source === source && source.analysis === analysis;
+    coachFor(source).then(rows => {
+      if (!current()) return;
+      coach.innerHTML = coachHTML(rows, true);
+      coach.querySelectorAll("[data-priority]").forEach((button, index) => {
+        button.onclick = () => {
+          if (!current()) return;
+          const {rank, channel} = rows[index];
+          if (!selectLoss(store, review.losses[rank], rank)) return;
+          const state = store.state;
+          state.channel = channel;
+          state.signals = [channel, ...state.signals.filter(k=>k!==channel)];
+          state.series.a = state.series.b = true;
+          state.mode = "map";
+          state.pairOpen = false;
+          render();
+          const map = root.querySelector("#native-map-host");
+          map?.querySelector("#native-scene")?.focus({preventScroll:true});
+          map?.scrollIntoView({block:"start"});
+        };
+      });
+    });
+  }
   const saved = store.state.nativeReview.selection;
   for (const button of list.querySelectorAll("[data-loss-index]")) {
     const episode = review.episodes[Number(button.dataset.lossIndex)];

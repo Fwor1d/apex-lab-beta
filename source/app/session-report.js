@@ -1,3 +1,5 @@
+import { coachFor } from "./data/lap-coach.js";
+import { coachHTML } from "./lap-coach.js";
 import { lossReview } from "./data/measured-events.js";
 import { compareSection } from "./data/section-comparison.js";
 import { sectionTimeLabel } from "./native-events.js";
@@ -41,7 +43,7 @@ function card(section, episode, rank, active) {
 
 // Construct the entire shareable document from a small allowlist. No source
 // strings except lap numbers, no file metadata, sample arrays or serialized state.
-export function reportBody(state, analysis, reference = "") {
+export function reportBody(state, analysis, reference = "", priorities = null) {
   const a = analysis?.summary;
   if (
     !a ||
@@ -81,6 +83,7 @@ export function reportBody(state, analysis, reference = "") {
     <p>${escapeHTML(reference || "Конфигурация не определена")}</p>
     <div class="sr-times">${lap("A", a.pair.a, a.recordedA)}${lap("B", a.pair.b, a.recordedB)}</div>
     <p>Полный круг · <strong>${sectionTimeLabel(a.recordedDifferenceS)}</strong></p></header>
+    ${priorities ? `<h2>Тренер · На следующий заезд</h2><div data-report-coach>${coachHTML(priorities)}</div>` : ""}
     ${extra}
     <h2>Где потеряно время</h2>
     <p>Сопоставлено участков с непрерывным временем · ${timed} из ${episodes.length}</p>
@@ -96,6 +99,12 @@ export function reportBody(state, analysis, reference = "") {
 const styles = `
 .lap-sheet{--ink:#f2f5ee;--sub:#b3beb6;--panel:#191f1b;--stroke:#364238;--accent:#c9fc60;--loss:#ff928a;color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;max-width:760px;margin:16px auto;overflow-wrap:anywhere}
 .lap-sheet header,.lap-sheet .sr-card,.lap-sheet footer{display:block;background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:clamp(12px,3vw,24px);margin:14px 0;break-inside:avoid}
+.lap-sheet .priority-list{display:grid;grid-template-columns:1fr;gap:10px}
+.lap-sheet .priority-item{display:grid;gap:5px;padding:14px;border:1px solid var(--stroke);border-radius:12px;background:var(--panel);break-inside:avoid}
+.lap-sheet .priority-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.lap-sheet .priority-head strong{color:var(--loss)}
+.lap-sheet .priority-action{font-weight:600}
+.lap-sheet .priority-evidence{color:var(--sub);font-size:13px}
 .lap-sheet header{border-top:3px solid var(--accent)}
 .lap-sheet .sr-row,.lap-sheet .sr-times{display:flex;justify-content:space-between;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
 .lap-sheet .sr-row{font-size:14px;color:var(--sub)}
@@ -137,9 +146,12 @@ export async function mountReport(root, store) {
   const state = store.snapshot();
   const current = () =>
     host.isConnected && store.source === source && source.analysis === analysis;
-  const reference = await referenceLabel(state).catch(() => "");
+  const [reference, priorities] = await Promise.all([
+    referenceLabel(state).catch(() => ""),
+    coachFor(source),
+  ]);
   if (!current()) return;
-  const body = reportBody(state, analysis, reference);
+  const body = reportBody(state, analysis, reference, priorities);
   if (!body) {
     host.textContent =
       "Пара изменилась. Откройте актуальное сравнение в телеметрии.";

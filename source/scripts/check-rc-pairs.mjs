@@ -70,7 +70,15 @@ async function openSynthetic(variant) {
     const { appStore: store } = await import("./core/context.js");
     const { trajectoryFixture, duckFile } =
       await import("./__test/trajectory-source.mjs");
-    const { source, summary } = trajectoryFixture({ variant });
+    const { source, summary, profiles } = trajectoryFixture({ variant });
+    if (variant === "losses-mixed") {
+      const extra = structuredClone(profiles[2]);
+      extra.provenance.lapId = "4";
+      profiles.push(extra);
+      const lap = structuredClone(summary.laps[2]);
+      lap.lapId = "4";
+      summary.laps.push(lap);
+    }
     summary.metadata.TrackName = "Circuit Paul Ricard";
     summary.metadata.TrackLayout = "1A-V2 Short";
     store.setSource(source);
@@ -132,6 +140,43 @@ async function verify(alias, a, b, variant) {
   await at(".recording-reference summary").click();
   phase = alias + " · потеря и границы графика";
   const first = at(".overview-losses [data-loss-index]").first();
+  await page.waitForFunction(
+    () => {
+      const coach = document.querySelector("[data-coach]");
+      return coach && !coach.textContent.includes("Сверяем");
+    },
+    null,
+    { timeout: 120000 },
+  );
+  const priorities = await at("[data-priority]").evaluateAll((items) =>
+    items.map((item) =>
+      [
+        ...item.querySelectorAll(
+          ".priority-head,.priority-fact,.priority-action,.priority-evidence",
+        ),
+      ].map((el) => el.textContent.trim()),
+    ),
+  );
+  assert.ok(priorities.length <= 3);
+  if (!local) {
+    if (variant === "losses-mixed") {
+      assert.equal(priorities.length, 3);
+      assert.match(priorities[0][3], /3 из 3.*повторяется/);
+      await at(".overview-coach").evaluate((el) =>
+        el.scrollIntoView({ block: "center" }),
+      );
+      await page.locator(".overview-coach").screenshot({
+        path: path.join(
+          root,
+          "evidence/rc/coach-" +
+            engine +
+            "-" +
+            page.viewportSize().width +
+            ".png",
+        ),
+      });
+    } else assert.equal(priorities.length, 0);
+  }
   let expected;
   const ranked = await first.isVisible();
   if (!local) assert.equal(ranked, variant === "losses-mixed");
@@ -140,7 +185,11 @@ async function verify(alias, a, b, variant) {
     expected = amount.startsWith("<")
       ? "Разница менее 0,001 с"
       : amount.replace(/^\+/, "B теряет ");
-    await first.click();
+    if (priorities.length) {
+      assert.ok(priorities[0][0].includes(expected));
+      await at("[data-priority]").first().click();
+      await at("#native-map-host").waitFor();
+    } else await first.click();
   } else {
     console.log(
       "Нет подтверждённых потерь. Проверяем доступный интервал тепловой карты.",
@@ -187,7 +236,7 @@ async function verify(alias, a, b, variant) {
   );
   assert.equal(metrics.length, 3);
   phase = alias + " · карта и общий курсор";
-  await at('[data-mode="map"]').click();
+  if (!priorities.length) await at('[data-mode="map"]').click();
   await at(
     "#native-map-host:is([data-spatial-state=ready],[data-spatial-state=partial])",
   ).waitFor({ timeout: 90000 });
@@ -214,6 +263,15 @@ async function verify(alias, a, b, variant) {
       const doc = new DOMParser().parseFromString(html, "text/html");
       const card = doc.querySelector(".sr-card");
       return {
+        priorities: [
+          ...doc.querySelectorAll("[data-report-coach] .priority-item"),
+        ].map((item) =>
+          [
+            ...item.querySelectorAll(
+              ".priority-head,.priority-fact,.priority-action,.priority-evidence",
+            ),
+          ].map((el) => el.textContent.trim()),
+        ),
         safe:
           !doc.querySelector("script,iframe,form,img,link,[src],[href]") &&
           !/\.duckdb|[a-f0-9]{64}|drivername|steamid|carsetup|samples|coordinates/i.test(
@@ -237,6 +295,7 @@ async function verify(alias, a, b, variant) {
     assert.ok(result.title.includes("Выбранный участок"));
     assert.equal(result.value, value);
     assert.deepEqual(result.metrics, metrics);
+    assert.deepEqual(result.priorities, priorities);
   } finally {
     await download.delete();
   }

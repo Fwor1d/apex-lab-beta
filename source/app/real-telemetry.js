@@ -148,7 +148,11 @@ export function realTelemetryHTML(s, source) {
     start +
     `<p class="real-analysis-status" role="status">${esc(a.message)}${a.plateau ? " Плато дистанции запрещает Δ, остальные валидные сигналы доступны." : ""}</p>` +
     (s.mode === "overview"
-      ? `<section class="analysis-overview">${times}${comparisonHTML()}<div class="overview-grid"><div>
+      ? `<section class="analysis-overview">${times}${comparisonHTML()}
+        <section class="overview-coach" aria-labelledby="coach-title">
+          <h2 id="coach-title">Тренер · На следующий заезд</h2>
+          <div data-coach aria-live="polite"><p>Сверяем участки с кругом A…</p></div>
+        </section><div class="overview-grid"><div>
         <section class="overview-section overview-losses" aria-labelledby="overview-loss-title">
           <h2 id="overview-loss-title">Где потеряно время</h2>
           <div class="loss-list"></div>

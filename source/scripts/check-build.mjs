@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';import path from 'node:path';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 const root=path.resolve(import.meta.dirname,'..'),dist=path.join(root,'dist'),m=JSON.parse(await fs.readFile(path.join(dist,'build-manifest.json')));
-assert.equal(m.entry,'index.html');assert.equal(m.phase,8);
+assert.equal(m.entry,'index.html');assert.equal(m.phase,9);
 assert.equal(m.appVersion, JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).version);
 assert.equal(m.sectionComparisonConnected, true);
 assert.equal(m.topLossesConnected, true);
@@ -8,6 +8,8 @@ assert.equal(m.timeHeatmapConnected, true);
 assert.equal(m.cornerReviewConnected, true);
 assert.equal(m.referenceAtlasConnected, true);
 assert.equal(m.localReportConnected, true);
+assert.equal(m.lapCoachConnected, true);
+assert.ok(m.assets["lap-coach.js"] && m.assets["data/lap-coach.js"]);
 assert.ok(m.assets['session-report.js']);
 const published = (await fs.readdir(dist, { recursive: true, withFileTypes: true }))
   .filter(entry => !entry.isDirectory())
