@@ -1,0 +1,781 @@
+{
+  "version": "1.5",
+  "checked": "2026-12-19",
+  "license": "ODbL-1.0",
+  "tracks": [
+    {
+      "id": "algarve",
+      "name": "Algarve International Circuit",
+      "aliases": [
+        "Algarve International Circuit",
+        "Portimão",
+        "Portimao",
+        "Autódromo Internacional do Algarve"
+      ],
+      "layouts": [
+        {
+          "id": "algarve-gp",
+          "name": "WEC / Grand Prix",
+          "lmu": "Algarve International Circuit",
+          "aliases": [
+            "GP",
+            "Grand Prix",
+            "Algarve International Circuit",
+            "WEC"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/algarve-gp.geojson",
+          "sha256": "52483f16cccd7fde4451cfd3ce36d6a22ef85ad029c98e8d1f9a626d29d0a206",
+          "metres": 4648,
+          "vertices": 172
+        },
+        {
+          "id": "algarve-elms",
+          "name": "ELMS",
+          "lmu": "Algarve International Circuit - ELMS",
+          "aliases": [
+            "ELMS"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/algarve-gp.geojson",
+          "sha256": "52483f16cccd7fde4451cfd3ce36d6a22ef85ad029c98e8d1f9a626d29d0a206",
+          "metres": 4648,
+          "vertices": 172
+        }
+      ]
+    },
+    {
+      "id": "imola",
+      "name": "Autodromo Internazionale Enzo e Dino Ferrari",
+      "aliases": [
+        "Autodromo Internazionale Enzo e Dino Ferrari",
+        "Imola",
+        "Autodromo Enzo e Dino Ferrari"
+      ],
+      "layouts": [
+        {
+          "id": "imola-gp",
+          "name": "WEC",
+          "lmu": "Autodromo Enzo e Dino Ferrari",
+          "aliases": [
+            "WEC",
+            "GP",
+            "Autodromo Internazionale Enzo e Dino Ferrari"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/imola.geojson",
+          "sha256": "293a1c177efc9f4b5b9e5015ef7307b3ce4798c8a47cb076e84b3eeef7d0c4ac",
+          "metres": 4905,
+          "vertices": 325
+        },
+        {
+          "id": "imola-elms",
+          "name": "ELMS",
+          "lmu": "Autodromo Enzo e Dino Ferrari - ELMS",
+          "aliases": [
+            "ELMS"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/imola.geojson",
+          "sha256": "293a1c177efc9f4b5b9e5015ef7307b3ce4798c8a47cb076e84b3eeef7d0c4ac",
+          "metres": 4905,
+          "vertices": 325
+        }
+      ]
+    },
+    {
+      "id": "interlagos",
+      "name": "Autodromo Jose Carlos Pace",
+      "aliases": [
+        "Autodromo Jose Carlos Pace",
+        "Interlagos",
+        "Autódromo José Carlos Pace"
+      ],
+      "layouts": [
+        {
+          "id": "interlagos-gp",
+          "name": "Grand Prix",
+          "lmu": "Autódromo José Carlos Pace",
+          "aliases": [
+            "GP",
+            "WEC",
+            "Autodromo Jose Carlos Pace"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/interlagos.geojson",
+          "sha256": "a7200742aa7ff5cbd187685845af70428629f677cc1a3bb95b06c5026d828d0f",
+          "metres": 4309,
+          "vertices": 336
+        }
+      ]
+    },
+    {
+      "id": "monza",
+      "name": "Autodromo Nazionale Monza",
+      "aliases": [
+        "Autodromo Nazionale Monza",
+        "Monza"
+      ],
+      "layouts": [
+        {
+          "id": "monza-gp",
+          "name": "Grand Prix",
+          "lmu": "Autodromo Nazionale Monza",
+          "aliases": [
+            "GP",
+            "WEC",
+            "Autodromo Nazionale Monza"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/monza.geojson",
+          "sha256": "ac5f3627ab8aeb9480e0908821255b637c3f1772f68895e8bd495e20ffa8cc6c",
+          "metres": 5794,
+          "vertices": 417
+        },
+        {
+          "id": "monza-curva-grande",
+          "name": "Curva Grande",
+          "lmu": "Monza Curva Grande Circuit",
+          "aliases": [
+            "Curva Grande",
+            "Monza Curva Grande Circuit"
+          ],
+          "file": "atlas/monza-curva-grande.geojson",
+          "sha256": "571d560d02647534afb72e7dddb989c702fefc5f21cfe85bdfcc4b84b293c9b9",
+          "metres": 5751,
+          "vertices": 267
+        }
+      ]
+    },
+    {
+      "id": "bahrain",
+      "name": "Bahrain International Circuit",
+      "aliases": [
+        "Bahrain International Circuit",
+        "Bahrain",
+        "Sakhir"
+      ],
+      "layouts": [
+        {
+          "id": "bahrain-gp",
+          "name": "WEC / Grand Prix",
+          "lmu": "Bahrain International Circuit",
+          "aliases": [
+            "WEC",
+            "GP",
+            "Grand Prix",
+            "Bahrain International Circuit"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/bahrain.geojson",
+          "sha256": "3ceb27a2e78d8a833794c47c871f089b5c7501246fe3d556d360da731275d680",
+          "metres": 5420,
+          "vertices": 348
+        },
+        {
+          "id": "bahrain-endurance",
+          "name": "Endurance",
+          "lmu": "Bahrain Endurance Circuit",
+          "aliases": [
+            "Endurance",
+            "Bahrain Endurance"
+          ],
+          "file": "atlas/bahrain-endurance.geojson",
+          "sha256": "bb9616819289146d07b04dad1a3d00074359e67e3857a4debcb725fd393ac3ae",
+          "metres": 6315,
+          "vertices": 337
+        },
+        {
+          "id": "bahrain-outer",
+          "name": "Outer",
+          "lmu": "Bahrain Outer Circuit",
+          "aliases": [
+            "Outer",
+            "Bahrain Outer Circuit"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/bahrain-outer.geojson",
+          "sha256": "223da87b3bd2814c358fc29ada1a5fefcd6deead50305cc04f3bdfe12a161f79",
+          "metres": 3551,
+          "vertices": 128
+        },
+        {
+          "id": "bahrain-paddock",
+          "name": "Paddock",
+          "lmu": "Bahrain Paddock Circuit",
+          "aliases": [
+            "Paddock",
+            "Bahrain Paddock"
+          ],
+          "file": "atlas/bahrain-paddock.geojson",
+          "sha256": "0262b17af55dd8b9920442563662291ee7d310d00417e307e631d31e2e58e994",
+          "metres": 3836,
+          "vertices": 155
+        }
+      ]
+    },
+    {
+      "id": "paul-ricard",
+      "name": "Circuit Paul Ricard",
+      "aliases": [
+        "Circuit Paul Ricard",
+        "Paul Ricard",
+        "Le Castellet"
+      ],
+      "layouts": [
+        {
+          "id": "paul-ricard-elms",
+          "name": "ELMS · Chicane Nord",
+          "lmu": "Paul Ricard - ELMS",
+          "aliases": [
+            "ELMS",
+            "Circuit Paul Ricard"
+          ],
+          "file": "atlas/paul-ricard-elms.geojson",
+          "sha256": "b4730890d4db125e875fed978c994269e3d9be2fce536a7b0b5e7c83bebb1831",
+          "metres": 5828,
+          "vertices": 409
+        },
+        {
+          "id": "paul-ricard-1a",
+          "name": "1A",
+          "lmu": "Paul Ricard - 1A",
+          "aliases": [
+            "1A"
+          ],
+          "file": "atlas/paul-ricard-1a.geojson",
+          "sha256": "91db8992f4121ab6d5009b306df3a8ce001c758961be19d664808c998e54d888",
+          "metres": 5729,
+          "vertices": 391
+        },
+        {
+          "id": "paul-ricard-1av2",
+          "name": "1A-V2",
+          "lmu": "Paul Ricard - 1A-V2",
+          "aliases": [
+            "1AV2",
+            "1A-V2"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/paul-ricard.geojson",
+          "sha256": "13c1ef12535dc449eef3b88f6646bd2f51c0c6894b517cbb2fb9486f3b5e9de0",
+          "metres": 5771,
+          "vertices": 475
+        },
+        {
+          "id": "paul-ricard-1av2-short",
+          "name": "1A-V2 Short",
+          "lmu": "Paul Ricard - 1A-V2-Short",
+          "aliases": [
+            "1AV2-Short",
+            "1A-V2 Short"
+          ],
+          "file": "atlas/paul-ricard-1av2-short.geojson",
+          "sha256": "c2312e721c14c9f23738517bd6178ef98cd4e7c1fb2e916d9c027b5d1e43585b",
+          "metres": 5205,
+          "vertices": 333
+        },
+        {
+          "id": "paul-ricard-3a",
+          "name": "3A",
+          "lmu": "Paul Ricard - 3A",
+          "aliases": [
+            "3A"
+          ],
+          "file": "atlas/paul-ricard-3a.geojson",
+          "sha256": "f821ab62f7f2e32047a1ef545984c99f9af7d7fcb3517234d39fa9c36bd41e6c",
+          "metres": 3767,
+          "vertices": 254
+        }
+      ]
+    },
+    {
+      "id": "barcelona",
+      "name": "Circuit de Barcelona-Catalunya",
+      "aliases": [
+        "Circuit de Barcelona-Catalunya",
+        "Barcelona",
+        "Circuit de Barcelona Catalunya",
+        "Circuit de Barcelona"
+      ],
+      "layouts": [
+        {
+          "id": "barcelona-gp",
+          "name": "ELMS · без финальной шиканы",
+          "lmu": "Circuit de Barcelona",
+          "aliases": [
+            "GP",
+            "ELMS",
+            "Circuit de Barcelona-Catalunya",
+            "No Chicane"
+          ],
+          "file": "atlas/barcelona-gp.geojson",
+          "sha256": "ca73ac2c38a9f49054b7a7bc6ffe941d76765c5ffd02e9001a64f9174033ae10",
+          "metres": 4667,
+          "vertices": 218
+        }
+      ]
+    },
+    {
+      "id": "spa",
+      "name": "Circuit de Spa-Francorchamps",
+      "aliases": [
+        "Circuit de Spa-Francorchamps",
+        "Spa-Francorchamps",
+        "Spa"
+      ],
+      "layouts": [
+        {
+          "id": "spa-gp",
+          "name": "WEC",
+          "lmu": "Circuit de Spa-Francorchamps",
+          "aliases": [
+            "WEC",
+            "GP",
+            "Circuit de Spa-Francorchamps"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/spa.geojson",
+          "sha256": "99c99335c7f3e782995cf378961d8b95e35fdbc5e6d31af47985c7942b403f1c",
+          "metres": 6995,
+          "vertices": 445
+        },
+        {
+          "id": "spa-endurance",
+          "name": "Endurance",
+          "lmu": "Circuit de Spa-Francorchamps Endurance",
+          "aliases": [
+            "Endurance",
+            "Spa Endurance"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/spa.geojson",
+          "sha256": "99c99335c7f3e782995cf378961d8b95e35fdbc5e6d31af47985c7942b403f1c",
+          "metres": 6995,
+          "vertices": 445
+        },
+        {
+          "id": "spa-elms",
+          "name": "ELMS",
+          "lmu": "Circuit de Spa-Francorchamps - ELMS",
+          "aliases": [
+            "ELMS"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/spa.geojson",
+          "sha256": "99c99335c7f3e782995cf378961d8b95e35fdbc5e6d31af47985c7942b403f1c",
+          "metres": 6995,
+          "vertices": 445
+        }
+      ]
+    },
+    {
+      "id": "le-mans",
+      "name": "Circuit de la Sarthe",
+      "aliases": [
+        "Circuit de la Sarthe",
+        "Le Mans",
+        "Circuit de La Sarthe",
+        "Le Mans 24h"
+      ],
+      "layouts": [
+        {
+          "id": "le-mans-24h",
+          "name": "24 Hours",
+          "lmu": "Circuit de la Sarthe",
+          "aliases": [
+            "24h",
+            "WEC",
+            "Circuit de la Sarthe",
+            "24 Hours"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/le-mans.geojson",
+          "sha256": "47ed837c99778ef6f8b31c4a7004e9ab070398886ba2b75ed749bf49c6032886",
+          "metres": 13630,
+          "vertices": 2443
+        },
+        {
+          "id": "le-mans-mulsanne",
+          "name": "Mulsanne / без шикан",
+          "lmu": "Circuit de la Sarthe Mulsanne",
+          "aliases": [
+            "Mulsanne",
+            "Circuit de la Sarthe Mulsanne"
+          ],
+          "file": "atlas/le-mans-mulsanne.geojson",
+          "sha256": "326e23b73871f7de5b248dfdb689e75d05f48c687290b2d0daff91d6d95d6d48",
+          "metres": 13547,
+          "vertices": 738
+        }
+      ]
+    },
+    {
+      "id": "cota",
+      "name": "Circuit of the Americas",
+      "aliases": [
+        "Circuit of the Americas",
+        "COTA"
+      ],
+      "layouts": [
+        {
+          "id": "cota-gp",
+          "name": "Grand Prix",
+          "lmu": "Circuit of the Americas",
+          "aliases": [
+            "GP",
+            "WEC",
+            "Circuit of the Americas"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/cota.geojson",
+          "sha256": "c2fccb7fdd79ecb14d58a927d76e17b3970940426e3c5139de92e7f726b54ce6",
+          "metres": 5500,
+          "vertices": 989
+        },
+        {
+          "id": "cota-national",
+          "name": "National",
+          "lmu": "COTA National Circuit",
+          "aliases": [
+            "National",
+            "COTA National"
+          ],
+          "file": "atlas/cota-national.geojson",
+          "sha256": "d2e47246745d3be2e26b7403752875ec33fcbfcdf6b2664b9187a17f6902f03b",
+          "metres": 3725,
+          "vertices": 284
+        }
+      ]
+    },
+    {
+      "id": "daytona",
+      "name": "Daytona International Speedway",
+      "aliases": [
+        "Daytona International Speedway",
+        "Daytona"
+      ],
+      "layouts": [
+        {
+          "id": "daytona-road",
+          "name": "Road Course",
+          "lmu": "Daytona International Speedway Road Course",
+          "aliases": [
+            "Road Course",
+            "Daytona International Speedway",
+            "RC"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/daytona.geojson",
+          "sha256": "7433ca32524584eeaf388368fa385c86736367620ba1c3937e6207de6ce8f344",
+          "metres": 5746,
+          "vertices": 836
+        }
+      ]
+    },
+    {
+      "id": "fuji",
+      "name": "Fuji Speedway",
+      "aliases": [
+        "Fuji Speedway",
+        "Fuji International Speedway",
+        "Fuji International Circuit",
+        "Fuji"
+      ],
+      "layouts": [
+        {
+          "id": "fuji-gp",
+          "name": "WEC",
+          "lmu": "Fuji Speedway",
+          "aliases": [
+            "WEC",
+            "GP",
+            "Fuji Speedway"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/fuji.geojson",
+          "sha256": "5488512ddb6aefe66e79f39c6a1fa12107e40a7d6192a00813e5dbb155f2fcd0",
+          "metres": 4554,
+          "vertices": 316
+        },
+        {
+          "id": "fuji-classic",
+          "name": "Classic / без шиканы",
+          "lmu": "Fuji Speedway Classic",
+          "aliases": [
+            "Classic",
+            "Fuji Classic"
+          ],
+          "file": "atlas/fuji-classic.geojson",
+          "sha256": "aa801b51c85ee7c4a21cfff618cfc8e3c504967c0b6f6209f3b277a7c56d26ce",
+          "metres": 4520,
+          "vertices": 211
+        }
+      ]
+    },
+    {
+      "id": "indianapolis",
+      "name": "Indianapolis Motor Speedway",
+      "aliases": [
+        "Indianapolis",
+        "Indy",
+        "IMS"
+      ],
+      "layouts": [
+        {
+          "id": "indianapolis-road",
+          "name": "Road Course",
+          "lmu": "Indianapolis Road Course",
+          "aliases": [
+            "Road Course",
+            "Road",
+            "RC"
+          ],
+          "file": "atlas/indianapolis-road.geojson",
+          "sha256": "3b421a66b0fe1f840d050bd5479da95e1a1d4b86fb38d135010989cbc8e9c7a9",
+          "metres": 3911,
+          "vertices": 218
+        }
+      ]
+    },
+    {
+      "id": "lusail",
+      "name": "Lusail International Circuit",
+      "aliases": [
+        "Lusail International Circuit",
+        "Losail International Circuit",
+        "Lusail",
+        "Qatar",
+        "Losail"
+      ],
+      "layouts": [
+        {
+          "id": "lusail-gp",
+          "name": "Grand Prix",
+          "lmu": "Lusail International Circuit",
+          "aliases": [
+            "GP",
+            "WEC",
+            "Lusail International Circuit"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/lusail.geojson",
+          "sha256": "980623eb2cee3a641afff16fe7cae93b27b18ec350cfd1b5c8287d919c0b033a",
+          "metres": 5426,
+          "vertices": 374
+        },
+        {
+          "id": "lusail-short",
+          "name": "Short",
+          "lmu": "Lusail Short Circuit",
+          "aliases": [
+            "Short",
+            "Qatar Short"
+          ],
+          "file": "atlas/lusail-short.geojson",
+          "sha256": "cfd3f87841823592caad0f17254b349348d86bc39585cc1518e524d3d475fda6",
+          "metres": 3692,
+          "vertices": 167
+        }
+      ]
+    },
+    {
+      "id": "road-atlanta",
+      "name": "Michelin Raceway Road Atlanta",
+      "aliases": [
+        "Michelin Raceway Road Atlanta",
+        "Road Atlanta"
+      ],
+      "layouts": [
+        {
+          "id": "road-atlanta-full",
+          "name": "Full Course",
+          "lmu": "Michelin Raceway Road Atlanta",
+          "aliases": [
+            "Full Course",
+            "Michelin Raceway Road Atlanta"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/road-atlanta.geojson",
+          "sha256": "c9871549b96c066aaa87e0c8bdd443767e0c21455fa01a6b5f7d3122ecbff5e4",
+          "metres": 4088,
+          "vertices": 564
+        }
+      ]
+    },
+    {
+      "id": "sebring",
+      "name": "Sebring International Raceway",
+      "aliases": [
+        "Sebring International Raceway",
+        "Sebring"
+      ],
+      "layouts": [
+        {
+          "id": "sebring-wec",
+          "name": "International / WEC",
+          "lmu": "Sebring International Raceway",
+          "aliases": [
+            "WEC",
+            "Sebring International Raceway",
+            "International"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/sebring.geojson",
+          "sha256": "7e8638239dc5a1ee78b05a1ce5fa88993fe3fafd8062da1404ac9b329b3f43b7",
+          "metres": 5866,
+          "vertices": 314
+        },
+        {
+          "id": "sebring-school",
+          "name": "School",
+          "lmu": "Sebring School Circuit",
+          "aliases": [
+            "School",
+            "Sebring School Circuit"
+          ],
+          "file": "atlas/sebring-school.geojson",
+          "sha256": "86368d4ca4b97101623a6d97ab6e8e1e2503a6a1756e3e03cfdbfe0491c65564",
+          "metres": 3119,
+          "vertices": 94
+        }
+      ]
+    },
+    {
+      "id": "silverstone",
+      "name": "Silverstone",
+      "aliases": [
+        "Silverstone",
+        "Silverstone Circuit",
+        "Silverstone International",
+        "Silverstone Grand Prix Circuit"
+      ],
+      "layouts": [
+        {
+          "id": "silverstone-gp",
+          "name": "Grand Prix · ELMS",
+          "lmu": "Silverstone Grand Prix Circuit - ELMS",
+          "aliases": [
+            "GP",
+            "ELMS",
+            "Grand Prix",
+            "GP ELMS"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/silverstone.geojson",
+          "sha256": "0e2e30a3e28c41358514de9c46d8d9f5229e00ec2e57e3025d1fda38cf41108e",
+          "metres": 5881,
+          "vertices": 582
+        },
+        {
+          "id": "silverstone-wec",
+          "name": "Grand Prix · WEC (Wing)",
+          "lmu": "Silverstone Grand Prix Circuit - WEC",
+          "aliases": [
+            "WEC",
+            "GP WEC",
+            "Wing"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/silverstone.geojson",
+          "sha256": "0e2e30a3e28c41358514de9c46d8d9f5229e00ec2e57e3025d1fda38cf41108e",
+          "metres": 5881,
+          "vertices": 582
+        },
+        {
+          "id": "silverstone-national",
+          "name": "National",
+          "lmu": "Silverstone National Circuit",
+          "aliases": [
+            "National"
+          ],
+          "file": "atlas/silverstone-national.geojson",
+          "sha256": "806366f0f489db2c0f0e8864d2dc68f9fab376b2a1f96c246cc3dc8c469d9d5d",
+          "metres": 2635,
+          "vertices": 233
+        },
+        {
+          "id": "silverstone-international",
+          "name": "International",
+          "lmu": "Silverstone International Circuit",
+          "aliases": [
+            "International"
+          ],
+          "file": "atlas/silverstone-international.geojson",
+          "sha256": "1b3648ef2cd634ba4f0b1b960d80f20fc66ab0e76446df816f20560ac5bc6de1",
+          "metres": 2976,
+          "vertices": 226
+        }
+      ]
+    },
+    {
+      "id": "long-beach",
+      "name": "Streets of Long Beach",
+      "aliases": [
+        "Streets of Long Beach",
+        "Long Beach",
+        "Long Beach Street Circuit",
+        "Streets of Long Beach Circuit",
+        "Grand Prix of Long Beach"
+      ],
+      "layouts": [
+        {
+          "id": "long-beach-street",
+          "name": "Street Circuit",
+          "lmu": "Grand Prix of Long Beach",
+          "aliases": [
+            "Street Circuit",
+            "Streets of Long Beach"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/long-beach.geojson",
+          "sha256": "170e03f2f07d080624bc85f7e76f428f8d0ee7845308ce99cce0ba2ebfae7ece",
+          "metres": 3220,
+          "vertices": 629
+        }
+      ]
+    },
+    {
+      "id": "watkins-glen",
+      "name": "Watkins Glen International",
+      "aliases": [
+        "Watkins Glen",
+        "The Glen",
+        "Watkins Glen International"
+      ],
+      "layouts": [
+        {
+          "id": "watkins-glen-gp",
+          "name": "Grand Prix",
+          "lmu": "Watkins Glen International",
+          "aliases": [
+            "Grand Prix",
+            "GP",
+            "Full Course",
+            "Long Course",
+            "Watkins Glen GP"
+          ],
+          "file": "atlas/watkins-glen-gp.geojson",
+          "sha256": "a076800c573fae60d4731030b188241f96aafac28f47abc8b5d637c49fd18b4f",
+          "metres": 5473,
+          "vertices": 173
+        },
+        {
+          "id": "watkins-glen-short",
+          "name": "Short",
+          "lmu": "Watkins Glen Short",
+          "aliases": [
+            "Short Circuit",
+            "Short",
+            "Short Course"
+          ],
+          "file": "atlas/watkins-glen-short.geojson",
+          "sha256": "d240f2c881fb03b66628ae6dc38baf3a979670129da8f0da0cbedb3a71916f11",
+          "metres": 3935,
+          "vertices": 124
+        }
+      ]
+    },
+    {
+      "id": "laguna-seca",
+      "name": "WeatherTech Raceway Laguna Seca",
+      "aliases": [
+        "WeatherTech Raceway Laguna Seca",
+        "Laguna Seca"
+      ],
+      "layouts": [
+        {
+          "id": "laguna-seca-full",
+          "name": "Full Course",
+          "lmu": "WeatherTech Raceway Laguna Seca",
+          "aliases": [
+            "Full Course",
+            "WeatherTech Raceway Laguna Seca"
+          ],
+          "file": "engine/apps/browser-telemetry/data/atlas/laguna-seca.geojson",
+          "sha256": "9f0fa4e11452fa0b6a04990ed9348e893d0c300b7935457c904a19da21b0bf09",
+          "metres": 3602,
+          "vertices": 593
+        }
+      ]
+    }
+  ]
+}

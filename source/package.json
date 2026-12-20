@@ -1,6 +1,6 @@
 {
   "name": "apex-lab",
-  "version": "0.20.0-phase8",
+  "version": "0.21.0-phase8-atlas",
   "private": true,
   "type": "module",
   "description": "Единая локальная основа APEX LAB: UX Revision 5.2 и проверенное доменное ядро",
@@ -20,6 +20,7 @@
     "setup:cloud": "node scripts/setup-cloud.mjs",
     "test:import:e2e": "node scripts/import-acceptance.mjs",
     "test:analysis:e2e": "node scripts/analysis-acceptance.mjs",
+    "test:atlas:e2e": "node scripts/atlas-acceptance.mjs",
     "test:trajectory:e2e": "node scripts/trajectory-acceptance.mjs"
   },
   "devDependencies": {

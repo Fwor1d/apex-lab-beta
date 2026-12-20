@@ -6,6 +6,13 @@ assert.equal(m.sectionComparisonConnected, true);
 assert.equal(m.topLossesConnected, true);
 assert.equal(m.timeHeatmapConnected, true);
 assert.equal(m.cornerReviewConnected, true);
+assert.equal(m.referenceAtlasConnected, true);
+const catalog = JSON.parse(await fs.readFile(path.join(dist, 'atlas/catalog.json')));
+for (const track of catalog.tracks) for (const layout of track.layouts) {
+  assert.equal(m.assets[layout.file]?.sha256, layout.sha256, layout.id);
+}
+for (const name of ['atlas/NOTICE.txt', 'track-atlas.js', 'track-atlas.css', 'data/layout-matcher.js'])
+  assert.ok(m.assets[name], name);
 for (const file of ['data/measured-events.js', 'data/section-comparison.js', 'native-events.js', 'data/time-heatmap.js', 'time-heatmap.js', 'data/corner-review.js', 'corner-review.js']) {
   assert.ok(m.assets[file], 'Missing section review asset: ' + file);
 }

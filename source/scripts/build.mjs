@@ -30,7 +30,7 @@ const manifest = {
   nativeImportConnected: true, realComparisonConnected: true,
   realPlaybackConnected: true, realSpatialConnected: true,
   sectionComparisonConnected: true, topLossesConnected: true, timeHeatmapConnected: true,
-  cornerReviewConnected: true,
+  cornerReviewConnected: true, referenceAtlasConnected: true,
   authenticSpatialAccepted: false, offlinePrepared: false, assets,
 };
 await fs.writeFile(path.join(out,'build-manifest.json'),JSON.stringify(manifest,null,2));

@@ -1,3 +1,4 @@
+import { referenceHTML } from "./track-atlas.js";
 // R5.2 presentation for a measured source. No SQL, alignment, clock, or demo fallback.
 import { sectionTimeChange } from "./data/section-comparison.js";
 import {
@@ -124,7 +125,7 @@ export function realTelemetryHTML(s, source) {
   const a = s.analysisStatus,
     ready = ["ready", "partial"].includes(a.phase),
     m = s.source.metadata;
-  const start = `<div class="real-analysis" data-analysis-state="${a.phase}"><div class="page-title"><div><h1>Заезд сравнения</h1><p>${esc(m.track ?? "Трасса не установлена")} · ${esc(m.layout ?? "Конфигурация не установлена")} · ${s.source.kind === "synthetic" ? "TEST · синтетические профили" : "REAL · локальная запись"}</p></div><button data-action="import">Выбрать .duckdb</button></div><div class="telemetry-context">${tabs(s)}${s.pair ? `<button class="pair-toggle" aria-expanded="${!!s.pairOpen}">A · круг ${esc(s.a)} / B · круг ${esc(s.b)} · изменить пару</button>` + pairHTML(s, source) : ""}</div>`;
+  const start = `<div class="real-analysis" data-analysis-state="${a.phase}"><div class="page-title"><div><h1>Заезд сравнения</h1><p>${esc(m.track ?? "Трасса не установлена")} · ${esc(m.layout ?? "Конфигурация не установлена")} · ${s.source.kind === "synthetic" ? "TEST · синтетические профили" : "REAL · локальная запись"}</p></div><button data-action="import">Выбрать .duckdb</button></div><div class="telemetry-context">${tabs(s)}${s.pair ? `<button class="pair-toggle" aria-expanded="${!!s.pairOpen}">A · круг ${esc(s.a)} / B · круг ${esc(s.b)} · изменить пару</button>` + pairHTML(s, source) : ""}</div>${s.mode === "map" && ready ? "" : referenceHTML(true)}`;
   if (!ready)
     return (
       start +
@@ -139,7 +140,7 @@ export function realTelemetryHTML(s, source) {
     const transport = `<section class="real-native-playback" aria-label="Общий курсор и воспроизведение">${playback(s)}</section>`;
     return (
       start +
-      `<div class="real-native-grid"><div class="real-native-primary">${nativeMapHTML(s, transport)}${hudHTML()}${comparisonHTML()}</div>${chartsHTML(s)}</div></div>`
+      `<div class="real-native-grid"><div class="real-native-primary">${nativeMapHTML(s, transport)}${referenceHTML(true)}${hudHTML()}${comparisonHTML()}</div>${chartsHTML(s)}</div></div>`
     );
   }
   const times = `<div class="overview-lap-result"><div class="identity-a"><span>A · круг ${esc(s.a)} · записанный Lap Time</span><strong>${lapTime(a.recordedA)}</strong></div><div class="identity-b"><span>B · круг ${esc(s.b)} · записанный Lap Time</span><strong>${lapTime(a.recordedB)}</strong></div><div><span>B − A · записанный полный круг</span><strong id="real-recorded-difference">${signed(a.recordedDifferenceS)}</strong></div></div>`;

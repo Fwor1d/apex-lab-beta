@@ -51,8 +51,8 @@ export function createAppStore(initialSource) {
     segmentId: null,
     focus: false,
     drawer: false,
-    atlas: "sebring",
-    layout: "full",
+    atlasSelection: null,
+    referenceOpen: false,
     lab: {
       entry: 195,
       target: 80,
@@ -273,6 +273,8 @@ export function createAppStore(initialSource) {
     data.generation++;
     invalidateSpatial();
     data.loaded = loaded;
+    data.atlasSelection = null;
+    data.referenceOpen = false;
     data.playback.playing = false;
     data.playback.cursor = { basis: "time", value: null };
     data.a = data.b = null;

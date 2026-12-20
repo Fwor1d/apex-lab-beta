@@ -1,0 +1,215 @@
+.track-reference {
+  display: grid;
+  grid-template-columns: minmax(230px, 30%) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.track-reference [hidden] {
+  display: none;
+}
+.reference-picker,
+.reference-picker .field,
+.reference-map {
+  min-width: 0;
+}
+.reference-picker {
+  border-top: 2px solid var(--lime);
+  padding: 18px 14px;
+  border-radius: 4px 4px 12px 12px;
+  background: var(--surface);
+}
+.reference-picker .field {
+  margin: 0 0 16px;
+}
+.reference-picker select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 46px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.track-reference p,
+.reference-links {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.reference-picker [data-atlas-count] {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin: 14px 0 0;
+}
+.reference-picker a,
+.atlas-return a,
+.reference-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+}
+.reference-picker button {
+  min-height: 44px;
+  font-size: 14px;
+}
+.reference-heading,
+.reference-links,
+.reference-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.reference-heading {
+  margin-bottom: 16px;
+}
+.reference-heading h2 {
+  margin: 4px 0 0;
+  font-size: clamp(17px, 2.1vw, 22px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.reference-heading strong {
+  color: var(--lime);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.reference-heading .eyebrow {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.reference-scene {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: clamp(330px, 52vh, 620px);
+  border: 1px solid #35443e;
+  border-radius: 10px;
+  background-color: #101713;
+  background-image:
+    linear-gradient(#29362f66 1px, transparent 1px),
+    linear-gradient(90deg, #29362f66 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.reference-scene p {
+  padding: 16px;
+  text-align: center;
+}
+#atlas-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline-offset: -4px;
+  touch-action: pan-y pinch-zoom;
+}
+#atlas-canvas[data-zoomed] {
+  touch-action: none;
+  cursor: grab;
+}
+#atlas-canvas[hidden] {
+  display: none;
+}
+#atlas-canvas[data-zoomed]:active {
+  cursor: grabbing;
+}
+#atlas-canvas path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.reference-road {
+  stroke: #394b43;
+  stroke-width: 12;
+}
+.reference-line {
+  stroke: var(--lime);
+  stroke-width: 3;
+}
+.reference-tools {
+  justify-content: center;
+  padding-top: 10px;
+}
+.reference-tools button {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 16px;
+}
+.reference-tools output {
+  font-size: 13px;
+  min-width: 4ch;
+  text-align: center;
+}
+.reference-links {
+  border-top: 1px solid var(--line);
+  gap: 0 10px;
+  margin-bottom: 0;
+}
+.recording-reference {
+  margin-block: 12px;
+  min-width: 0;
+  border-block: 1px solid var(--line);
+}
+.recording-reference summary {
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+.recording-reference summary span {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.recording-reference .track-reference {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.recording-reference .reference-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 8px 14px;
+  align-items: end;
+}
+.recording-reference .reference-picker .field {
+  margin: 0;
+}
+.recording-reference .reference-picker [data-atlas-count] {
+  display: none;
+}
+.recording-reference .reference-scene {
+  height: clamp(245px, 40vh, 460px);
+}
+.atlas-return {
+  margin-top: 14px;
+}
+@media (max-width: 850px) {
+  .track-reference {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .reference-map.panel,
+  .reference-picker {
+    padding: 12px;
+  }
+  .reference-scene {
+    height: clamp(255px, 42vh, 455px);
+  }
+  .reference-picker .field {
+    margin-bottom: 8px;
+  }
+  .reference-road {
+    stroke-width: 8;
+  }
+  .reference-line {
+    stroke-width: 2.5;
+  }
+  .reference-links a {
+    font-size: 12px;
+  }
+}

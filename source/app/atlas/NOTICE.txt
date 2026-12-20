@@ -1,0 +1,19 @@
+APEX LAB · LMU reference atlas · 2026-12-19
+© OpenStreetMap contributors · Open Database License (ODbL) 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+The derived coordinate database is available under ODbL 1.0. Download catalog.json
+beside this notice. Each file path is relative to the application root. The
+GeoJSON download on each map provides its reusable LineString and provenance.
+
+Files in atlas/ are connected runs of adjacent OpenStreetMap nodes selected from
+the listed ways. Each source URL and SHA-256 identifies the input XML snapshot.
+No fictional connectors, track widths, timing coordinates or LMU assets are used.
+
+Existing engine/apps/browser-telemetry/data/atlas/ outlines retain their sources:
+https://github.com/tobi/track-atlas/tree/8c12ac414ea74ffe4a3ef74b294a2eafab7ee60d
+OSM (ODbL 1.0), public-domain aerial imagery where noted. See NOTICE.txt,
+UPSTREAM-ATTRIBUTION.txt and track-atlas-MIT.txt in that directory.
+No game geometry or third-party corner / sector / pit data is redistributed.
+Names identify compatible configurations. Reference only, not for navigation.
