@@ -38,3 +38,5 @@ jobs:
         run: npm run test:trajectory:e2e
       - name: All layouts and standalone offline HTML
         run: npm run test:atlas:e2e
+      - name: Check card values against saved HTML with and without ranked losses
+        run: node scripts/check-rc-pairs.mjs
