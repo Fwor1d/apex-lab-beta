@@ -285,7 +285,8 @@ test("metadata escaping and explicit unavailable routes block all demo analytica
         html,
       ),
     );
-    assert.ok(html.includes("Пространственные пути, советы и экспорт подключаются отдельно"));
+    assert.ok(html.includes(route === "reports" ? "Для отчёта нужна пара кругов" : "В «Отчётах» можно сохранить результаты готового сравнения."));
+    assert.doesNotMatch(html, /data-session-report|data-save-report/);
   }
 });
 test("import lifecycle commands reject invalid transitions and mutable status overrides", () => {

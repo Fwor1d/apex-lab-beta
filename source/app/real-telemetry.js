@@ -152,7 +152,7 @@ export function realTelemetryHTML(s, source) {
         <section class="overview-section overview-losses" aria-labelledby="overview-loss-title">
           <h2 id="overview-loss-title">Где потеряно время</h2>
           <div class="loss-list"></div>
-        </section>${timingHTML(a)}<h2 class="real-hud-title">Сигналы у курсора</h2>${hudHTML()}<button data-mode="pitwall">Открыть Pit Wall</button></div>${qualityHTML(a)}</div><div class="overview-playback">${playback(s)}</div></section>`
+        </section>${timingHTML(a)}<h2 class="real-hud-title">Сигналы у курсора</h2>${hudHTML()}<div class="row"><button data-mode="pitwall">Открыть Pit Wall</button><a href="#reports">Сохранить разбор</a></div></div>${qualityHTML(a)}</div><div class="overview-playback">${playback(s)}</div></section>`
       : `${comparisonHTML()}<div class="real-pitwall-grid">${chartsHTML(s)}<aside class="real-pitwall-context"><section class="pitwall-review" aria-label="Участки A/B">${sectionReviewHTML()}</section>${hudHTML()}${timingHTML(a)}<details><summary>Качество и контекст</summary>${qualityHTML(a)}</details></aside><section class="analysis-dock real-analysis-dock" aria-label="Общий курсор и воспроизведение">${playback(s)}</section></div>`) +
     `<p class="notice">Рабочий фильтр не подтверждает спортивную валидность LMU. Каналы остаются в памяти вкладки; отсутствующие значения не заменяются нулём.</p></div>`
   );

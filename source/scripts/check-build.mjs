@@ -7,6 +7,16 @@ assert.equal(m.topLossesConnected, true);
 assert.equal(m.timeHeatmapConnected, true);
 assert.equal(m.cornerReviewConnected, true);
 assert.equal(m.referenceAtlasConnected, true);
+assert.equal(m.localReportConnected, true);
+assert.ok(m.assets['session-report.js']);
+const published = (await fs.readdir(dist, { recursive: true, withFileTypes: true }))
+  .filter(entry => !entry.isDirectory())
+  .map(entry => {
+    assert.ok(entry.isFile(), entry.name);
+    return path.relative(dist, path.join(entry.parentPath, entry.name)).split(path.sep).join('/');
+  });
+assert.deepEqual(published.sort(), [...Object.keys(m.assets), 'build-manifest.json'].sort());
+
 const catalog = JSON.parse(await fs.readFile(path.join(dist, 'atlas/catalog.json')));
 for (const track of catalog.tracks) for (const layout of track.layouts) {
   assert.equal(m.assets[layout.file]?.sha256, layout.sha256, layout.id);
@@ -17,5 +27,9 @@ for (const file of ['data/measured-events.js', 'data/section-comparison.js', 'na
   assert.ok(m.assets[file], 'Missing section review asset: ' + file);
 }
 assert.equal(m.nativeImportConnected,true);assert.equal(m.realComparisonConnected,true);assert.equal(m.realPlaybackConnected,true);assert.equal(m.realSpatialConnected,true);assert.equal(m.offlinePrepared,false);assert.equal(m.authenticSpatialAccepted,false);assert.equal(Object.keys(m.assets).filter(p=>p.endsWith('.html')).length,1);
-for(const [file,info]of Object.entries(m.assets)){assert.ok(!/\.(duckdb|zip|pyc)$|node_modules|personal-data|\.venv|\.jsx$/.test(file),file);const data=await fs.readFile(path.join(dist,file));assert.equal(createHash('sha256').update(data).digest('hex'),info.sha256,file);if(/\.(js|html|css|json)$/.test(file)&&!file.includes('/vendor/')&&!file.startsWith('assets/ui/'))assert.ok(!/(?:\/(?:Users|home)\/[^/\s]+\/|[A-Z]:\\Users\\)/.test(data.toString()),file);}
+for(const [file,info]of Object.entries(m.assets)){assert.ok(!/\.(duckdb|zip|pyc)$|node_modules|personal-data|\.venv|\.jsx$/.test(file),file);const data=await fs.readFile(path.join(dist,file));
+assert.ok(!/\.(?:duckdb(?:\.wal)?|sqlite3?|db|wal|parquet|csv|zip)$/i.test(file), file);
+assert.notEqual(data.toString('ascii', 8, 12), 'DUCK', file);
+assert.notEqual(data.toString('ascii', 0, 15), 'SQLite format 3', file);
+assert.equal(createHash('sha256').update(data).digest('hex'),info.sha256,file);if(/\.(js|html|css|json)$/.test(file)&&!file.includes('/vendor/')&&!file.startsWith('assets/ui/'))assert.ok(!/(?:\/(?:Users|home)\/[^/\s]+\/|[A-Z]:\\Users\\)/.test(data.toString()),file);}
 const html=await fs.readFile(path.join(dist,'index.html'),'utf8');assert.ok(!/(?:src|href)=["']\//.test(html));assert.ok(html.includes('./app.js'));console.log('Static build verified: one entry, relative assets, no private recordings or local paths.');

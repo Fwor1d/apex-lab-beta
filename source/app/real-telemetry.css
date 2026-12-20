@@ -254,3 +254,16 @@
     flex-basis: 100%;
   }
 }
+
+.section-report-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+[data-session-report] > .row,
+[data-session-report] > .notice {
+  max-width: 760px;
+  margin-inline: auto;
+}

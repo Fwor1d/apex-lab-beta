@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -268,6 +269,82 @@ try {
     path: path.join(out, "recording-reference.png"),
     animations: "disabled",
   });
+  // Follow the same selection from a swapped pair through a saved offline file.
+  await page.locator(".recording-reference summary").click();
+  const losses = page.locator(".native-losses");
+  if (!(await losses.evaluate((e) => e.open)))
+    await losses.locator("summary").click();
+  await losses.locator("[data-loss-index]").first().click();
+  const selected = await measure();
+  await page.locator(".section-report-link").click();
+  const save = page.locator("[data-save-report]");
+  await save.waitFor();
+  const preview = page.locator(".lap-sheet");
+  assert.match(await preview.innerText(), /Paul Ricard - 1A · выбрано вручную/);
+  assert.match(await preview.innerText(), /A · круг 2/);
+  assert.match(await preview.innerText(), /B · круг 1/);
+  assert.equal(
+    await preview.locator(".sr-card").first().locator("strong").textContent(),
+    selected[3],
+  );
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+    false,
+  );
+  const downloaded = page.waitForEvent("download");
+  await save.click();
+  const file = await downloaded;
+  assert.equal(file.suggestedFilename(), "apex-lab-ab.html");
+  const dest = path.join(out, "comparison.html");
+  await file.saveAs(dest);
+  await page.goto(base + "#telemetry");
+  await page.locator(".section-result strong").waitFor();
+  assert.deepEqual(await measure(), selected);
+  const standalone = await browser.newPage({
+    offline: true,
+    viewport: { width: 320, height: 710 },
+  });
+  const fileURL = pathToFileURL(dest).href;
+  standalone.on("request", (r) => {
+    if (r.url() !== fileURL) errors.push(r.url());
+  });
+  standalone.on("pageerror", (e) => errors.push(e.message));
+  await standalone.goto(fileURL);
+  assert.equal(
+    await standalone
+      .locator("script,img,iframe,form,link,[src],[href]")
+      .count(),
+    0,
+  );
+  assert.match(
+    await standalone.locator("article").innerText(),
+    /Выбранный участок/,
+  );
+  assert.equal(
+    await standalone
+      .locator(".sr-card")
+      .first()
+      .locator("strong")
+      .textContent(),
+    selected[3],
+  );
+  for (const width of [320, 1366]) {
+    await standalone.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await standalone.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await standalone.screenshot({
+      path: path.join(out, "report-" + width + ".png"),
+    });
+  }
+  await standalone.close();
+  console.log(
+    "PASS selected A/B result, local HTML download and standalone offline opening at 320 and 1366 px",
+  );
   assert.deepEqual(errors, []);
   console.log(
     "PASS selection, zoom, missing map, A/B, manual correction, reset, isolation and local requests",

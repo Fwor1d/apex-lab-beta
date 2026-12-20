@@ -279,6 +279,7 @@ export function mountEventPanel(host, store, listen, map = null) {
       <div class="section-actions">
         ${canShow ? '<button type="button" class="show-section">Показать на карте</button>' : ""}
         <button type="button" class="show-charts">К графикам</button>
+        <a href="#reports" class="section-report-link">Сохранить разбор</a>
       </div>
       <p>${canShow ? "При переходе на карту курсор встанет на выходе." : "Выберите значение в таблице, чтобы перейти к нему на графике."}</p>
       ${pair.a ? `<details class="section-pedals" ${review.pedalsOpen ? "open" : ""}><summary>Точки торможения и газа</summary><table><thead><tr><th>Педали</th><th class="identity-a">A</th><th class="identity-b">B</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></details>` : ""}

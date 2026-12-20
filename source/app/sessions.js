@@ -117,12 +117,17 @@ const routeNames = {
   reports: "Отчёты",
 };
 export function realRouteHTML(state) {
+  if (state.route === "reports") {
+    const ready = state.loaded && state.pair && ["ready","partial"].includes(state.analysisStatus?.phase);
+    return `<div class="page-title"><h1>Отчёт разбора</h1></div>${ready
+      ? '<div data-session-report><p role="status">Готовим отчёт…</p></div>'
+      : `<section class="panel real-unavailable"><h2>Для отчёта нужна пара кругов</h2><p>${escapeHTML(state.analysisStatus?.message || "Выберите два допустимых круга в сессии.")}</p><div class="row"><a href="#sessions">К сессиям</a><a href="#telemetry">К сравнению</a></div></section>`}`;
+  }
   const titles = {
     dashboard: "Запись доступна в разделе «Сессии»",
     telemetry: "Реальный анализ ещё не подключён",
     atlas: "Привязка записи к карте недоступна",
     lab: "Записанный контекст Driving Lab недоступен",
-    reports: "Экспорт реального отчёта ещё не подключён",
   };
   return `<div class="page-title"><div><h1>${routeNames[state.route]}</h1><p>${state.source.kind === "synthetic" ? "Тестовый локальный файл · синтетические данные" : "REAL · локальный источник"}</p></div><button data-action="import">Выбрать .duckdb</button></div>${importStatusHTML(state.importStatus)}${
     state.route === "telemetry"
@@ -141,5 +146,5 @@ export function realRouteHTML(state) {
           .join("") +
         "</div>"
       : ""
-  }<section class="panel real-unavailable"><h2>${state.loaded ? titles[state.route] : "Локальная запись не открыта"}</h2><p>${state.loaded ? "Импортированы метаданные и список кругов. Сигналы, дельта и воспроизведение доступны для допустимой пары в разделе «Телеметрия». Пространственные пути, советы и экспорт подключаются отдельно." : "Выберите файл .duckdb, чтобы увидеть его метаданные и круги."}</p>${state.pair ? `<p>Выбрана пара: A · круг ${escapeHTML(state.a)} / B · круг ${escapeHTML(state.b)}. Анализ ещё не выполнен.</p>` : ""}<div class="row"><a href="#telemetry">Открыть обзор и Pit Wall</a><a href="#sessions">Открыть сессии и круги</a><button data-action="use-demo">Переключиться на DEMO</button></div></section>`;
+  }<section class="panel real-unavailable"><h2>${state.loaded ? titles[state.route] : "Локальная запись не открыта"}</h2><p>${state.loaded ? "Импортированы метаданные и список кругов. Сигналы, дельта и воспроизведение доступны для допустимой пары в разделе «Телеметрия». В «Отчётах» можно сохранить результаты готового сравнения." : "Выберите файл .duckdb, чтобы увидеть его метаданные и круги."}</p>${state.pair ? `<p>Выбрана пара: A · круг ${escapeHTML(state.a)} / B · круг ${escapeHTML(state.b)}. </p>` : ""}<div class="row"><a href="#telemetry">Открыть обзор и Pit Wall</a><a href="#sessions">Открыть сессии и круги</a><button data-action="use-demo">Переключиться на DEMO</button></div></section>`;
 }

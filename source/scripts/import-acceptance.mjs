@@ -284,6 +284,31 @@ try {
     },
   );
   await check(
+    "A native synthetic DuckDB selects the short layout without enabling an ineligible A/B report",
+    async () => {
+      const buffer = Buffer.from(
+        await generateNativeFixture({
+          directory: path.join(root, "tmp"),
+          mutation:
+            "UPDATE metadata SET value='Circuit Paul Ricard 1A-V2 Short' WHERE key='TrackName'; DELETE FROM metadata WHERE key='TrackLayout';",
+        }),
+      );
+      const result = await openFile({ ...file, buffer });
+      assert.equal(result.loaded, true);
+      assert.equal(result.pair, null);
+      await closeModal();
+      await page.goto(origin + base + "#telemetry");
+      await page.locator(".recording-reference summary").click();
+      await page
+        .locator('[data-layout-id="paul-ricard-1av2-short"] #atlas-canvas')
+        .waitFor();
+      await isolated();
+      await page.goto(origin + base + "#reports");
+      await page.getByText("Для отчёта нужна пара кругов").waitFor();
+      assert.equal(await page.locator("[data-save-report]").count(), 0);
+    },
+  );
+  await check(
     "Explicit DEMO switch releases native Worker and restores R5.2 Track Map",
     async () => {
       await demo();
