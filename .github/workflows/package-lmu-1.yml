@@ -1,0 +1,63 @@
+name: Attach verified APEX LAB 1.0 archive
+on:
+  push:
+    branches: ['codex/package-lmu-1.0']
+    paths: ['.github/workflows/package-lmu-1.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'Fwor1d/apex-lab-beta'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a35a08591abe4dbf7f45c9d55e628e87624c5f97
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Rebuild the tagged source and verify the accepted file list and hashes
+        working-directory: source
+        run: |
+          npm run setup:cloud
+          node scripts/prepare-rc.mjs
+        id: tree
+      - name: Create the offline download from the verified tree
+        working-directory: source
+        env:
+          TREE: ${{ steps.tree.outputs.directory }}
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          import os, json, pathlib, zipfile
+          root = pathlib.Path(os.environ['TREE'])
+          manifest = 'apex-lab/build-manifest.json'
+          files = {manifest: '8c7ea276274fc01d4f69ffc436b86f4de9cdd226ef711a443f4a9dc3d541189b',
+                   'START.txt': '6c1b5deab0b921d28cb19aa5930681e110acad410054bb978ee394929c12cc31'}
+          raw = (root/manifest).read_bytes()
+          assert sha256(raw).hexdigest() == files[manifest]
+          files.update({'apex-lab/' + k: v['sha256'] for k, v in json.loads(raw)['assets'].items()})
+          assert len(files) == 193
+          archive = pathlib.Path('tmp/apex-lab-1.0.0.zip')
+          with zipfile.ZipFile(archive, 'x') as out:
+              for name in ['START.txt', manifest] + list(files)[2:]:
+                  data = (root/name).read_bytes()
+                  assert sha256(data).hexdigest() == files[name], name
+                  info = zipfile.ZipInfo(name, (2026, 12, 20, 14, 11, 18))
+                  info.external_attr = 0o100600 << 16
+                  out.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+          with zipfile.ZipFile(archive) as check:
+              assert check.testzip() is None and len(check.infolist()) == len(files)
+              for name, digest in files.items():
+                  assert sha256(check.read(name)).hexdigest() == digest, name
+          print('Verified 193 files. ZIP SHA-256', sha256(archive.read_bytes()).hexdigest())
+          PY
+      - name: Attach the download to the unpublished draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v1.0.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v1.0.0 source/tmp/apex-lab-1.0.0.zip
