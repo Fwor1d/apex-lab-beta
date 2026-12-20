@@ -1,3 +1,4 @@
+import {tangent} from "./section-replay.js";
 // R5.2 native surface. No clock, coordinate interpolation, geographic registration or event detection.
 import { mountEventPanel, sectionReviewHTML } from "./native-events.js";
 import { escapeHTML as esc } from "./sessions.js";
@@ -89,6 +90,11 @@ export function mountNativeMap(root, store) {
       });
       marker.append(
         svgElement("circle", { cx: 0, cy: 0, r: 1 }),
+        svgElement("path",{
+          class:"replay-car",style:"display:none",
+          d:"M-11 -5 L-7 -4 L-3 -5 H5 L10 -3 L12 0 L10 3 L5 5 H-3 L-7 4 L-11 5 Z M-2 -3 L4 -2 L5 0 L4 2 L-2 3 Z",
+          fill:"currentColor","fill-rule":"evenodd", stroke:"#101311","stroke-width":1.4
+        }),
         svgElement("text", { x: 1, y: -1 }),
       );
       marker.lastChild.textContent = role.toUpperCase();
@@ -188,6 +194,8 @@ export function mountNativeMap(root, store) {
     };
     for (const role of Object.keys(paths)) {
       if (!state.series[role]) continue;
+      const entry = ownSource.positionAt(state[role], startM);
+      if (entry) include(entry);
       const exit = ownSource.positionAt(state[role], endM);
       if (exit) include(exit);
       for (const p of trajectory.paths[role].samples)
@@ -229,7 +237,8 @@ export function mountNativeMap(root, store) {
     if (fit && trajectory.summary.pairAvailable) {
       if (review.fitPending) {
         review.fitPending = false;
-        if (review.selection?.ranked) fitSection(review.selection);
+        if (state.replay) fitSection(state.replay);
+        else if (review.selection?.ranked) fitSection(review.selection);
       } else if (resizing) {
         // Only automatic section frames adapt on rotation. Manual pan, zoom
         // and Follow all replace the camera without the section bounds.
@@ -243,7 +252,7 @@ export function mountNativeMap(root, store) {
       ["a", "b"].map((role) => [
         role,
         state.series[role]
-          ? ownSource.positionAt(state[role], state.cursorM)
+          ? ownSource.positionAt(state[role], state.replay?.[role+"M"] ?? state.cursorM)
           : null,
       ]),
     );
@@ -310,6 +319,11 @@ export function mountNativeMap(root, store) {
         marker.dataset.time = String(p.timeS);
         marker.dataset.distance = String(p.distanceM);
         const radius = (frame.width / size.width) * 6;
+        const car=marker.children[1];
+        const angle=state.replay ? tangent(trajectory.paths[role],p):null;
+        marker.firstChild.style.display=angle===null?"":"none";
+        car.style.display=angle===null?"none":"";
+        if(angle!==null)car.setAttribute("transform",`rotate(${angle}) scale(${radius / 6})`);
         marker.firstChild.setAttribute(
           "r",
           radius * (role === "a" ? 1.3 : 0.8),
@@ -545,7 +559,7 @@ export function mountNativeMap(root, store) {
   });
   measure();
   observer.observe(host.querySelector(".native-stage"));
-  const unsubscribe = store.subscribe(update);
+  const unsubscribe = store.subscribeView(update);
   if (state.spatialStatus.phase === "idle") void store.loadTrajectory();
   update();
   return {

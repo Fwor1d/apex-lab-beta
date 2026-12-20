@@ -1,3 +1,4 @@
+import { sectionClock, replayFrame } from "./section-replay.js";
 import { assertDataSource } from "./data-source.js";
 // One canonical object. The R5.2 writable facade translates legacy field names.
 // Cursor is an exact distance seek OR elapsed B time, never two clocks.
@@ -6,6 +7,7 @@ export function createAppStore(initialSource) {
     revision = 0,
     queued = false;
   const listeners = new Set(),
+    views = new Set(),
     sourceListeners = new Set();
   const eligible = (id) => source.eligibleForPair?.(id) ?? source.available(id);
   const initialLaps = source.descriptor.laps.filter((l) => eligible(l.id));
@@ -25,6 +27,7 @@ export function createAppStore(initialSource) {
     nativeCamera: null,
     // UI preferences and section bounds only, scoped to the current pair.
     nativeReview: {},
+    replay: null,
     selectedLapId: null,
     importStatus: {
       phase: "idle",
@@ -74,6 +77,9 @@ export function createAppStore(initialSource) {
       queued = true;
       queueMicrotask(() => {
         queued = false;
+        // The views already read state through the facade. Replaying a long
+        // session must not clone the full lap inventory for each frame.
+        for (const fn of [...views]) fn();
         for (const fn of [...listeners]) fn(snapshot());
       });
     }
@@ -106,6 +112,30 @@ export function createAppStore(initialSource) {
           : null,
       revision,
     });
+  function seekReplay(elapsedS, clock = data.replay) {
+    const frame = replayFrame(source.analysis, clock, elapsedS);
+    if (!frame) return false;
+    data.replay = frame;
+    data.playback.cursor = { basis: "distance", value: frame.bM };
+    if (frame.elapsedS === frame.durationS) data.playback.playing = false;
+    notify();
+    return true;
+  }
+  function stopReplay() {
+    if (!data.replay) return;
+    data.playback.playing = false;
+    data.replay = null;
+    notify();
+  }
+  function seekDuringReplay(distanceM) {
+    const r = data.replay;
+    if (!r) return false;
+    if (distanceM < r.startM || distanceM > r.endM) {
+      stopReplay();
+      return false;
+    }
+    return seekReplay(source.timeAt(data.b, distanceM) - r.bStartS);
+  }
   const seekDistance = (d) => {
     if (!Number.isFinite(d) || source.descriptor.lengthM === null) return false;
     const bounded =
@@ -113,6 +143,7 @@ export function createAppStore(initialSource) {
         ? d
         : Math.max(0, Math.min(source.descriptor.lengthM, d));
     if (source.timeAt(data.b, bounded) === null) return false;
+    if (seekDuringReplay(bounded)) return true;
     data.playback.cursor = { basis: "distance", value: bounded };
     notify();
     return true;
@@ -125,6 +156,8 @@ export function createAppStore(initialSource) {
         ? t
         : Math.max(0, Math.min(duration, t));
     if (source.distanceAtTime(data.b, bounded) === null) return false;
+    if (data.replay && seekDuringReplay(source.distanceAtTime(data.b, bounded)))
+      return true;
     data.playback.cursor = { basis: "time", value: bounded };
     notify();
     return true;
@@ -144,6 +177,7 @@ export function createAppStore(initialSource) {
     };
     data.nativeCamera = null;
     data.nativeReview = {};
+    data.replay = null;
   }
   async function loadTrajectory(retry = false) {
     if (
@@ -335,6 +369,12 @@ export function createAppStore(initialSource) {
           return true;
         }
         if (root && k === "playing") {
+          if (
+            v &&
+            data.replay &&
+            data.replay.elapsedS === data.replay.durationS
+          )
+            seekReplay(0);
           o.playback.playing =
             !!v && o.loaded && source.available(o.b) && time() !== null;
           notify();
@@ -359,6 +399,7 @@ export function createAppStore(initialSource) {
             "generation",
             "importStatus",
             "selectedLapId",
+            "replay",
             "analysisStatus",
             "spatialStatus",
           ].includes(k)
@@ -384,6 +425,7 @@ export function createAppStore(initialSource) {
             "rate",
             "importStatus",
             "selectedLapId",
+            "replay",
             "analysisStatus",
             "spatialStatus",
           ].includes(k)
@@ -409,6 +451,17 @@ export function createAppStore(initialSource) {
     },
     seekDistance,
     seekTime,
+    startReplay(startM, endM) {
+      const clock = sectionClock(source.analysis, startM, endM);
+      if (!clock) return false;
+      this.setAnalysisRange(startM, endM);
+      data.playback.playing = false;
+      data.series = { a: true, b: true };
+      data.nativeReview.fitPending = true;
+      return seekReplay(0, clock);
+    },
+    seekReplay: (elapsedS) => seekReplay(elapsedS),
+    stopReplay,
     selectPair: pair,
     analyzePair,
     loadTrajectory,
@@ -442,7 +495,10 @@ export function createAppStore(initialSource) {
       if (end <= start) return false;
       const review = data.nativeReview;
       const changed = start !== data.range[0] || end !== data.range[1];
-      if (changed) delete review.deltaPart;
+      if (changed) {
+        delete review.deltaPart;
+        stopReplay();
+      }
       if (
         changed &&
         (review.cardOpen || review.selection) &&
@@ -496,6 +552,15 @@ export function createAppStore(initialSource) {
         dt < 0
       )
         return false;
+      if (data.replay) {
+        const next = Math.min(
+          data.replay.durationS,
+          data.replay.elapsedS + Math.min(0.1, dt) * data.playback.rate,
+        );
+        if (seekReplay(next)) return true;
+        state.playing = false;
+        return false;
+      }
       const current = time(),
         end = source.playbackLimit
           ? source.playbackLimit(data.b, current)
@@ -532,6 +597,10 @@ export function createAppStore(initialSource) {
       )
         throw new TypeError("No imported session");
       initializeSource(true);
+    },
+    subscribeView(fn) {
+      views.add(fn);
+      return () => views.delete(fn);
     },
     subscribe(fn) {
       listeners.add(fn);

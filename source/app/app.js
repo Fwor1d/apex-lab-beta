@@ -118,7 +118,7 @@ function updateImportDialog(){
  $('view-recording').hidden=!s.loaded||s.source.mode!=='real';
 }
 let lastAnalysisKey='',lastRealRange='';
-appStore.subscribe(snapshot=>{const key=snapshot.source.mode==='real'?snapshot.generation+':'+snapshot.analysisStatus.phase+':'+snapshot.spatialStatus.phase:'';const rangeKey=snapshot.range.join(':');if(key!==lastAnalysisKey){lastAnalysisKey=key;lastRealRange=rangeKey;render();}else if(snapshot.source.mode==='real'&&snapshot.route==='telemetry'){if(lastRealRange!==rangeKey){lastRealRange=rangeKey;drawRealCharts($('main'),appStore);}updateRealCursor($('main'),appStore);}});
+appStore.subscribeView(()=>{const snapshot=s;const key=snapshot.source.mode==='real'?snapshot.generation+':'+snapshot.analysisStatus.phase+':'+snapshot.spatialStatus.phase:'';const rangeKey=snapshot.range.join(':');if(key!==lastAnalysisKey){lastAnalysisKey=key;lastRealRange=rangeKey;render();}else if(snapshot.source.mode==='real'&&snapshot.route==='telemetry'){if(lastRealRange!==rangeKey){lastRealRange=rangeKey;drawRealCharts($('main'),appStore);}updateRealCursor($('main'),appStore);}});
 const importController=createImportController(appStore,{onChange:()=>{updateImportDialog();render();}});
 function bindRealSessions(){
  const swap=$('swap-real-pair');if(swap)swap.onclick=()=>{if(appStore.selectPair(s.b,s.a,s.source.id)){render();announce('Круги A и B поменялись местами');}};
@@ -135,6 +135,7 @@ $('close-dialog').onclick=closeImport;$('import-dialog').addEventListener('cance
 
 function motionChange(){if(motionQuery.matches||!fullMotion())startup?.finish();document.documentElement.dataset.uiMotion=fullMotion()?'full':'off';spotlightCleanup?.();spotlightCleanup=null;dial?.setMotion();if(s.route==='dashboard'&&fullMotion())mountSpotlight();} $('motion').onchange=e=>{motionPreference=e.target.value;try{localStorage.setItem('apex-motion',motionPreference)}catch{}motionChange();};motionQuery.addEventListener('change',motionChange);
 function route(){const next=location.hash.slice(1);
+if(next!=='telemetry' && s.replay) s.playing=false;
 if(next==='race') {s.playing=false;raceOrigin=null;}
 if(!['sessions','telemetry','main'].includes(next)) raceOrigin=null;
 if(next==='main'){$('main').focus();return;}if(next==='lab'&&s.route==='telemetry'&&s.loaded){s.trainingContext={a:s.a,b:s.b,range:[...s.range],sessionId:source.sessionId};s.playing=false;}s.route=Object.hasOwn(names,next)?next:'dashboard';navigation.close(false);render();$('main').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});

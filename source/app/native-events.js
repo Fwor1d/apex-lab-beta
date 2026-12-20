@@ -1,3 +1,4 @@
+import {sectionClock} from "./core/section-replay.js";
 import { coachFor } from "./data/lap-coach.js";
 import { coachHTML } from "./lap-coach.js";
 import { cornerReview, enclosingEpisode } from "./data/corner-review.js";
@@ -186,7 +187,7 @@ export function mountPitWallReview(root, store) {
     });
   const analysis = store.source.analysis;
   const { update } = mountEventPanel(host, store, listen);
-  const unsubscribe = store.subscribe(() => {
+  const unsubscribe = store.subscribeView(() => {
     if (store.source.analysis === analysis && !controller.signal.aborted)
       update(0);
   });
@@ -251,6 +252,7 @@ export function mountEventPanel(host, store, listen, map = null) {
     markCurrentLoss();
     const pair = choices[index];
     const previous = review.selection;
+    if(state.replay && (state.replay.startM!==pair.startM || state.replay.endM!==pair.endM)) store.stopReplay();
     if (
       previous?.startM !== pair.startM ||
       previous?.endM !== pair.endM ||
@@ -304,6 +306,11 @@ export function mountEventPanel(host, store, listen, map = null) {
         ${row(["accelerationM", "Начало разгона"])}
         <tr><th scope="row">На выходе<small>${distance(section.endM)}</small></th>${roles.map((role) => cell(role, "exitM", "Скорость на выходе")).join("")}</tr>
       </tbody></table>
+      <div class="replay-actions">
+        ${sectionClock(analysis,section.startM,section.endM)
+          ? `<button type="button" class="primary" data-replay-section data-start="${section.startM}" data-end="${section.endM}">Повторить поворот</button>`
+          : '<span>Повтор недоступен. Нет непрерывного времени обоих кругов.</span>'}
+      </div>
       <div class="section-actions">
         ${canShow ? '<button type="button" class="show-section">Показать на карте</button>' : ""}
         <button type="button" class="show-charts">К графикам</button>
@@ -459,6 +466,7 @@ export function mountEventPanel(host, store, listen, map = null) {
   });
   listen(body, "change", (e) => {
     if (!e.target.matches(".event-zone")) return;
+    store.stopReplay();
     reviewing = false;
     review.fitPending = false;
     index = e.target.selectedIndex;

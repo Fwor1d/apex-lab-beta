@@ -329,3 +329,32 @@
   color: var(--lime);
   font-weight: 600;
 }
+.replay-actions, .replay-row {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 14px;
+}
+.replay-actions { margin-top:14px; }
+.replay-actions button { flex:1 1 175px; min-height:44px; height:auto; white-space:normal; }
+.replay-panel:not([hidden]) {
+  display:grid;
+  gap:6px;
+  padding:10px 0;
+  border-top:1px solid var(--line);
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+.replay-row button {margin-left:auto; font-size:13px;}
+#replay-hint { color:var(--muted); line-height:1.45; font-size:13px; }
+.native-stage, .real-trace-dock, .real-analysis-dock {scroll-margin-top:72px}
+@media (max-width:760px), (max-height:500px) and (max-width:1000px){
+  .real-pitwall-grid:has(.replaying) .traces {display:flex;flex-direction:column}
+  .real-pitwall-grid:has(.replaying) #plots {order:-1}
+}
+@media (max-width:560px){
+  .replay-row {gap:6px 12px}
+  .replay-row strong {flex:1 0 100%}
+  .replay-row span {flex:1 1 40%}
+  .replay-row button {flex:1 1 120px; white-space:normal; height:auto; line-height:1.2; padding:6px}
+}

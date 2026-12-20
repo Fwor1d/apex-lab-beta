@@ -1,3 +1,4 @@
+import {bindReplay,replayPanel,syncReplay} from "./section-replay.js";
 import { referenceHTML } from "./track-atlas.js";
 // R5.2 presentation for a measured source. No SQL, alignment, clock, or demo fallback.
 import { sectionTimeChange } from "./data/section-comparison.js";
@@ -54,7 +55,7 @@ function pairHTML(s, source) {
 function playback(s) {
   const m = s.analysisStatus.mapping,
     bounds = s.analysisStatus.bounds;
-  return `<div class="workspace-playback real-playback"><button id="play" data-action="play" aria-pressed="${s.playing}" ${m.startS === null ? "disabled" : ""}>${s.playing ? "Пауза" : "Пуск"}</button><input id="cursor" type="range" min="${bounds[0]}" max="${bounds[1]}" step="any" value="${s.cursorM ?? bounds[0]}" aria-label="Дистанция общего курсора B" ${m.startS === null ? "disabled" : ""}><output id="distance-output"></output><select id="rate" aria-label="Скорость воспроизведения">${[0.5, 1, 2, 4].map((n) => `<option value="${n}" ${s.rate === n ? "selected" : ""}>${n}×</option>`).join("")}</select></div><details class="real-precision" ${s.precisionOpen ? "open" : ""}><summary>Точная перемотка</summary><div class="real-seek-fields"><label class="field"><span>Точная дистанция, м</span><input id="real-distance" type="number" step="any" min="${bounds[0]}" max="${bounds[1]}" value="${s.cursorM ?? ""}"></label><label class="field"><span>Истёкшее время B, с</span><input id="real-time" type="number" step="any" value="${s.playback.timeS ?? ""}"></label><span id="position-time"></span></div><p class="real-seek-feedback" id="real-seek-feedback" role="status">Воспроизведение останавливается на границе непрерывной временной области.</p></details>`;
+  return `${replayPanel()}<div class="workspace-playback real-playback"><button id="play" data-action="play" aria-pressed="${s.playing}" ${m.startS === null ? "disabled" : ""}>${s.playing ? "Пауза" : "Пуск"}</button><input id="cursor" type="range" min="${bounds[0]}" max="${bounds[1]}" step="any" value="${s.cursorM ?? bounds[0]}" aria-label="Дистанция общего курсора B" ${m.startS === null ? "disabled" : ""}><output id="distance-output"></output><select id="rate" aria-label="Скорость воспроизведения">${[0.5, 1, 2, 4].map((n) => `<option value="${n}" ${s.rate === n ? "selected" : ""}>${n}×</option>`).join("")}</select></div><details class="real-precision" ${s.precisionOpen ? "open" : ""}><summary>Точная перемотка</summary><div class="real-seek-fields"><label class="field"><span>Точная дистанция, м</span><input id="real-distance" type="number" step="any" min="${bounds[0]}" max="${bounds[1]}" value="${s.cursorM ?? ""}"></label><label class="field"><span>Истёкшее время B, с</span><input id="real-time" type="number" step="any" value="${s.playback.timeS ?? ""}"></label><span id="position-time"></span></div><p class="real-seek-feedback" id="real-seek-feedback" role="status">Воспроизведение останавливается на границе непрерывной временной области.</p></details>`;
 }
 function hudHTML() {
   return `<div class="telemetry-hud real-hud" aria-label="Измеренные значения у общего курсора">${Object.entries(
@@ -170,18 +171,21 @@ export function updateRealCursor(root, store) {
   const s = store.state,
     a = store.source.analysis;
   if (!a) return;
+  syncReplay(root,s);
   const d = s.cursorM,
-    va = store.source.valueAt(s.a, d),
+    ad = s.replay?.aM ?? d,
+    va = store.source.valueAt(s.a, ad),
+    sameDistance = s.replay ? store.source.valueAt(s.a,d) : va,
     vb = store.source.valueAt(s.b, d),
     delta = store.source.deltaAt(d);
   setText(
     root,
     "comparison-speed",
-    `A ${f(va?.speedMps === null ? null : va?.speedMps * 3.6, 1)} · B ${f(vb?.speedMps === null ? null : vb?.speedMps * 3.6, 1)} км/ч`,
+    `A ${f(sameDistance?.speedMps === null ? null : sameDistance?.speedMps * 3.6, 1)} · B ${f(vb?.speedMps === null ? null : vb?.speedMps * 3.6, 1)} км/ч`,
   );
   setText(root, "comparison-distance", signed(delta));
   setText(root, "comparison-total", signed(a.summary.recordedDifferenceS));
-  setText(root, "distance-output", `${f(d, 1)} м`);
+  setText(root, "distance-output", s.replay ? `${f(s.replay.elapsedS,2)} с` : `${f(d, 1)} м`);
   setText(root, "position-time", `B · ${f(s.playback.timeS)} с`);
   setText(
     root,
@@ -211,18 +215,27 @@ export function updateRealCursor(root, store) {
       cursor.setAttribute("x1", x);
       cursor.setAttribute("x2", x);
       cursor.dataset.distance = String(d);
+      cursor.style.stroke = s.replay ? "#ffc870" : "";
+      const ac = plot.querySelector("[data-replay-cursor]");
+      if(ac) {
+        const ax=50+((ad-s.range[0])/(s.range[1]-s.range[0]))*(w-64);
+        ac.style.display=s.replay && s.series.a && ax>=50 && ax<=w-14?"":"none";
+        ac.dataset.distance=String(ad);
+        ac.setAttribute("x1",ax);
+        ac.setAttribute("x2",ax);
+      }
       cursor.style.display = d !== null && x >= 50 && x <= w - 14 ? "" : "none";
     }
   }
   for (const [id, value] of [
-    ["cursor", d],
+    ["cursor", s.replay?.elapsedS ?? d],
     ["real-distance", d],
     ["real-time", s.playback.timeS],
   ]) {
     const input = root.querySelector("#" + id);
     if (
       input &&
-      input !== document.activeElement &&
+      (id==="cursor" || input !== document.activeElement) &&
       input.value !== String(value ?? "")
     )
       input.value =
@@ -306,6 +319,7 @@ export function drawRealCharts(root, store) {
     if (!values.length)
       html += `<text x="${w / 2}" y="80" text-anchor="middle">${lines.length ? "Нет валидных данных" : "Серии скрыты"}</text>`;
     html += '<line class="cursor" data-cursor y1="16" y2="132"/>';
+    if(k!=="delta")html += '<line data-replay-cursor style="display:none" stroke="#73d3ff" stroke-width="2" stroke-dasharray="4 2" y1="16" y2="132"/>';
     plot.innerHTML = html;
     plot.setAttribute(
       "aria-label",
@@ -316,6 +330,7 @@ export function drawRealCharts(root, store) {
 }
 export function bindRealTelemetry(root, store, render) {
   bindOverviewLosses(root, store, render);
+  bindReplay(root,store,render);
   const s = store.state;
   const pairToggle = root.querySelector(".pair-toggle");
   if (pairToggle)
@@ -364,7 +379,10 @@ export function bindRealTelemetry(root, store, render) {
   const cursor = root.querySelector("#cursor");
   if (cursor)
     cursor.oninput = () => {
-      if (!seek(Number(cursor.value))) cursor.value = s.cursorM ?? cursor.min;
+      if (s.replay) {
+        s.playing=false;
+        store.seekReplay(Number(cursor.value));
+      } else if (!seek(Number(cursor.value))) cursor.value = s.cursorM ?? cursor.min;
     };
   const rate = root.querySelector("#rate");
   if (rate) rate.onchange = () => (s.rate = Number(rate.value));
