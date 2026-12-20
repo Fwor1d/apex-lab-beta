@@ -310,6 +310,7 @@ export function mountEventPanel(host, store, listen, map = null) {
         ${sectionClock(analysis,section.startM,section.endM)
           ? `<button type="button" class="primary" data-replay-section data-start="${section.startM}" data-end="${section.endM}">Повторить поворот</button>`
           : '<span>Повтор недоступен. Нет непрерывного времени обоих кругов.</span>'}
+        <button type="button" data-train-section>Повторить на педалях</button>
       </div>
       <div class="section-actions">
         ${canShow ? '<button type="button" class="show-section">Показать на карте</button>' : ""}

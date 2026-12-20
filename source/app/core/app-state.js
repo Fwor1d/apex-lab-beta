@@ -28,6 +28,7 @@ export function createAppStore(initialSource) {
     // UI preferences and section bounds only, scoped to the current pair.
     nativeReview: {},
     replay: null,
+    pedalTarget: null,
     selectedLapId: null,
     importStatus: {
       phase: "idle",
@@ -178,6 +179,7 @@ export function createAppStore(initialSource) {
     data.nativeCamera = null;
     data.nativeReview = {};
     data.replay = null;
+    data.pedalTarget = null;
   }
   async function loadTrajectory(retry = false) {
     if (

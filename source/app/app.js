@@ -1,3 +1,4 @@
+import {pedalHTML,mountPedal} from "./pedal-lab.js";
 import {raceHTML,mountRace} from "./race-lab.js";
 import {analyzeRaceLap} from "./race-route.js";
 let closeLab = null;
@@ -11,6 +12,12 @@ function openRaceLap(id) {
 }
 function renderLab(root) {
   root.className = "mode-" + s.route;
+  if(s.route==="pedals"){
+    root.innerHTML=pedalHTML(appStore);
+    updateSourceLabel();
+    closeLab=mountPedal(root,appStore,()=>routeTo("telemetry"));
+    return;
+  }
   root.innerHTML = raceHTML(appStore);
   updateSourceLabel();
   for (const btn of root.querySelectorAll('[data-action="import"]')) btn.onclick = showImport;
@@ -44,8 +51,8 @@ import {createEditorState,editorHTML,mountLineEditor} from './line-editor.js';
 import {mountInstrument} from './instrument.js';
 import {state as s,LENGTH,lapInfo,valueAt,timeAt,deltaAt,lapTime,pointAt,brakingCalculation,selectPair,seek,selectSector,resetView} from './core/context.js';
 const $=id=>document.getElementById(id),fmt=(n,d=1)=>n===null?'Нет данных':n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d}),signed=n=>(n>=0?'+':'')+fmt(n,3),time=n=>`${Math.floor(n/60)}:${(n%60).toFixed(3).padStart(6,'0')}`;
-const names={dashboard:'Рабочий стол',sessions:'Сессии',telemetry:'Телеметрия',atlas:'Атлас трасс',race:'Race Lab',lab:'Driving Lab',reports:'Отчёты'};
-const icons={race:'M4 21V3m0 1h15l-3 5 3 5H4m5-10v10m5-10v10M4 9h12',dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',sessions:'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',telemetry:'M3 18l4-9 4 5 4-10 6 14M3 21h18',atlas:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15',lab:'M8 3h8M10 3v7l-6 10h16l-6-10V3M7 16h10',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7'};
+const names={dashboard:'Рабочий стол',sessions:'Сессии',telemetry:'Телеметрия',atlas:'Атлас трасс',race:'Race Lab',pedals:'Pedal Lab',lab:'Driving Lab',reports:'Отчёты'};
+const icons={pedals:'M5 4l5-1 2 11-5 1zM14 4h5v11h-5zM4 20h17M8 15v5m8-5v5',race:'M4 21V3m0 1h15l-3 5 3 5H4m5-10v10m5-10v10M4 9h12',dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',sessions:'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5',telemetry:'M3 18l4-9 4 5 4-10 6 14M3 21h18',atlas:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15',lab:'M8 3h8M10 3v7l-6 10h16l-6-10V3M7 16h10',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7'};
 const icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
 const banner=()=>'<div class="demo-banner">Демонстрационные данные · синтетическая сессия и траектория, не запись LMU</div>';
 const button=(text,action,cls='')=>`<button data-action="${action}" class="${cls}">${text}</button>`;
@@ -85,7 +92,7 @@ function lab(){s.lineEditor??=createEditorState();const selected=s.trainingConte
 function calculator(){const l=s.lab;return `<section class="panel"><h2>Тормозной путь при постоянном замедлении</h2><p>d = (v₀² − v₁²) / (2a); путь реакции = v₀ · t. Скорости переводятся из км/ч в м/с. Это учебная кинематика прямой, без сцепления на дуге и физики LMU.</p><div class="calc-inputs">${[['entry','Начальная скорость, км/ч',0,400,1],['target','Целевая скорость, км/ч',0,400,1],['deceleration','Замедление, м/с²',.5,20,.1],['reaction','Реакция, с',0,3,.1]].map(([k,t,min,max,step])=>`<label class="field"><span>${t}</span><input type="number" data-calc="${k}" min="${min}" max="${max}" step="${step}" value="${l[k]}" required></label>`).join('')}</div><div id="calc-output" aria-live="polite"></div><p>Число не является подсказкой торможения для конкретного автомобиля или трассы. Начальная скорость задаёт граничное условие, а не расчёт двигателя.</p></section>`;}
 function reports(){return header('Отчёт разбора','Контекст, численные основания и границы достоверности.',button('Экспортировать демо JSON','export','primary'))+banner()+`<section class="panel report-preview"><h2>Сравнение A${s.a} / B${s.b}</h2><table class="data-table"><tbody><tr><td>Источник</td><td>Авторский synthetic-профиль, созданный в браузере</td></tr><tr><td>Статус</td><td>DEMONSTRATION_ONLY · исходная база не загружалась</td></tr><tr><td>A / B · полное время</td><td>${time(lapTime(s.a))} / ${time(lapTime(s.b))}</td></tr><tr><td>Разница времени B − A</td><td>${signed(lapTime(s.b)-lapTime(s.a))} с · демо</td></tr><tr><td>Дельта конца distance-range</td><td>${signed(deltaAt(s.a,s.b,s.range[1])-deltaAt(s.a,s.b,s.range[0]))} с · границы ${fmt(s.range[0],0)}–${fmt(s.range[1],0)} м</td></tr><tr><td>Пространственный статус</td><td>Синтетический путь; CRS и LMU registration неприменимы</td></tr><tr><td>Рекомендация</td><td>Проверить действия; причина и прогноз улучшения не установлены</td></tr></tbody></table><p>Экспорт содержит только состояние прототипа и демонстрационные числа. Это не apex-report/1.0 и не сертификат подлинности.</p><output id="export-status" role="status"></output><div class="row">${button('Открыть графики','pitwall')}<a href="#lab">Перейти к упражнению</a></div></section>`;}
 function render(){closeLab?.();closeLab=null;const active=document.activeElement;const restoreId=active?.id;const restoreAttr=['mode','sector','advanced','labtab','signal','action'].find(k=>active?.dataset?.[k]);const restoreValue=restoreAttr?active.dataset[restoreAttr]:null;renderEpoch++;referenceView?.destroy();referenceView=null;measuredView?.destroy();measuredView=null;precisionMap?.destroy();precisionMap=null;eventOverlay?.destroy();eventOverlay=null;workspace?.destroy();workspace=null;estimation?.destroy();estimation=null;popoverCleanup?.();popoverCleanup=null;editor?.destroy();editor=null;spotlightCleanup?.();spotlightCleanup=null;nav();
-if(s.route==='race'){renderLab($('main'));return;}
+if(s.route==='race'||s.route==='pedals'){renderLab($('main'));return;}
 $('main').className=`mode-${s.mode}`;const f={dashboard,sessions,telemetry,atlas,lab,reports}[s.route]||dashboard;$('main').innerHTML=s.source.mode==='real'&&s.route!=='sessions'&&s.route!=='atlas'?(s.route==='telemetry'?realTelemetryHTML(appStore.snapshot(),appStore.source):realRouteHTML(appStore.snapshot())):f();
 if(raceOrigin===appStore.source&&['telemetry','sessions'].includes(s.route)){
   $('main').insertAdjacentHTML('afterbegin','<a href="#race" class="race-return">← К стинтам Race Lab</a>');
@@ -135,10 +142,16 @@ $('close-dialog').onclick=closeImport;$('import-dialog').addEventListener('cance
 
 function motionChange(){if(motionQuery.matches||!fullMotion())startup?.finish();document.documentElement.dataset.uiMotion=fullMotion()?'full':'off';spotlightCleanup?.();spotlightCleanup=null;dial?.setMotion();if(s.route==='dashboard'&&fullMotion())mountSpotlight();} $('motion').onchange=e=>{motionPreference=e.target.value;try{localStorage.setItem('apex-motion',motionPreference)}catch{}motionChange();};motionQuery.addEventListener('change',motionChange);
 function route(){const next=location.hash.slice(1);
-if(next!=='telemetry' && s.replay) s.playing=false;
+const fromPedals=s.route==='pedals' && s.pedalTarget && next==='telemetry';
+if(next==='pedals' || (next!=='telemetry' && s.replay)) s.playing=false;
 if(next==='race') {s.playing=false;raceOrigin=null;}
 if(!['sessions','telemetry','main'].includes(next)) raceOrigin=null;
 if(next==='main'){$('main').focus();return;}if(next==='lab'&&s.route==='telemetry'&&s.loaded){s.trainingContext={a:s.a,b:s.b,range:[...s.range],sessionId:source.sessionId};s.playing=false;}s.route=Object.hasOwn(names,next)?next:'dashboard';navigation.close(false);render();$('main').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
+if(fromPedals)requestAnimationFrame(()=>{
+   const el=[...$('main').querySelectorAll('[data-train-section]')].find(x=>x.getClientRects().length);
+   el?.scrollIntoView({block:'center',behavior:'instant'});
+   el?.focus({preventScroll:true});
+});
 if(s.route==='sessions'&&raceOrigin===appStore.source) $('lap-details')?.focus();
 }window.addEventListener('hashchange',route);
 const playbackController=createPlaybackOwner(appStore,{requestFrame:fn=>requestAnimationFrame(fn),cancelFrame:id=>cancelAnimationFrame(id),hidden:()=>document.hidden,transition:(t,dt)=>{if(chartsNeedLayout){chartsNeedLayout=false;if(s.route==='telemetry'){drawCharts();updateCursor();}}measuredView?.flushLayout?.();return workspace?.tick(t,dt)??false;},onFrame:()=>{if(s.route==='telemetry'&&s.source.mode!=='real'){updateCursor();const button=$('play');if(button){button.textContent=s.playing?'Пауза':'Пуск';button.setAttribute('aria-pressed',String(s.playing));button.setAttribute('aria-label',s.playing?'Приостановить':'Воспроизвести');}}}});

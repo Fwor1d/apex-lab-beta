@@ -1,3 +1,4 @@
+import { bestLap } from "./data/pedal-training.js";
 import { lowerBound } from "./data/measured-analysis.js";
 
 // Heading is only a local path tangent between two adjacent measured points.
@@ -18,6 +19,7 @@ export function replayPanel() {
   return `<div class="replay-panel" hidden>
     <div class="replay-row"><strong>Повтор A/B</strong>
     <span class="identity-a" id="replay-a"></span><span class="identity-b" id="replay-b"></span>
+    <button type="button" data-train-section>Повторить на педалях</button>
     <button type="button" data-replay-stop>К общей дистанции</button></div>
     <div id="replay-hint"></div>
   </div>`;
@@ -64,6 +66,19 @@ export function bindReplay(root, store, render) {
   const screen = root.querySelector(".real-analysis");
   if (!screen) return;
   screen.addEventListener("click", async (event) => {
+    if (event.target.closest("[data-train-section]")) {
+      const selection = s.replay ?? s.nativeReview.selection;
+      if (!selection) return;
+      const { startM, endM } = selection;
+      s.playing = false;
+      s.pedalTarget = {
+        startM,
+        endM,
+        lapId: bestLap(store.source.analysis, startM, endM),
+      };
+      location.hash = "pedals";
+      return;
+    }
     if (event.target.closest("[data-replay-stop]")) {
       store.stopReplay();
       root.querySelector("#play")?.focus({ preventScroll: true });
@@ -97,7 +112,8 @@ export function bindReplay(root, store, render) {
     render();
     const focus = root.querySelector("#play");
     const dock = root.querySelector(".real-analysis-dock");
-    const surface = root.querySelector(".native-stage") ??
+    const surface =
+      root.querySelector(".native-stage") ??
       (dock && getComputedStyle(dock).position === "static"
         ? dock
         : root.querySelector(".real-trace-dock"));
