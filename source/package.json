@@ -1,6 +1,6 @@
 {
   "name": "apex-lab",
-  "version": "1.0.0",
+  "version": "1.1.0-beta.1",
   "private": true,
   "type": "module",
   "description": "Единая локальная основа APEX LAB: UX Revision 5.2 и проверенное доменное ядро",
@@ -13,6 +13,7 @@
     "check:build": "node scripts/check-build.mjs",
     "check:security": "node scripts/check-security.mjs",
     "test": "node --test tests/unit/*.test.mjs tests/baseline/*.test.mjs engine/tests/browser-unit/*.test.mjs",
+    "test:labs:e2e": "node scripts/labs-acceptance.mjs",
     "test:e2e": "node scripts/browser-acceptance.mjs",
     "test:browser:unit": "node --test engine/tests/browser-unit/*.test.mjs",
     "check:provenance": "node scripts/check-provenance.mjs",

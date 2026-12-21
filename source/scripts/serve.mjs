@@ -5,7 +5,7 @@ export function createServer(root=path.join(project,'dist'),{baseline=null}={}){
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
  try{const url=new URL(req.url,'http://localhost'),raw=decodeURIComponent(url.pathname);if(/[\\\0]/.test(raw)||raw.split('/').includes('..'))throw Error();
- let directory=root,rel=raw.replace(/^\/apex-lab(?=\/|$)/,'');
+ let directory=root,rel=raw.replace(/^\/apex-lab(?:-beta)?(?=\/|$)/,'');
  // Optional read-only baseline mount exists only in the test harness, never in the application.
  if(baseline&&raw.startsWith('/baseline/')){directory=baseline;rel=raw.slice('/baseline'.length);}
  const canonical=await fsp.realpath(directory);let p=await fsp.realpath(path.resolve(canonical,'.'+rel));if(p!==canonical&&!p.startsWith(canonical+path.sep))throw Error();if((await fsp.stat(p)).isDirectory())p=path.join(p,'index.html');

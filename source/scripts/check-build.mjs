@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';import path from 'node:path';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 const root=path.resolve(import.meta.dirname,'..'),dist=path.join(root,'dist'),m=JSON.parse(await fs.readFile(path.join(dist,'build-manifest.json')));
-assert.equal(m.entry,'index.html');assert.equal(m.phase,11);
+assert.equal(m.entry,'index.html');assert.equal(m.phase,15);
+for(const key of ['raceLabConnected','sectionReplayConnected','pedalLabConnected']) assert.equal(m[key],true);
+for(const file of ['race-lab.js','race-lab.css','data/race-lab.js','section-replay.js','core/section-replay.js','pedal-lab.js','pedal-lab.css','data/pedal-input.js','data/pedal-training.js']) assert.ok(m.assets[file],file);
 assert.equal(m.appVersion, JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).version);
 assert.equal(m.sectionComparisonConnected, true);
 assert.equal(m.topLossesConnected, true);
